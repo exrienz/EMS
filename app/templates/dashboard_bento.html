@@ -1,0 +1,337 @@
+{% extends "base_bento.html" %}
+
+{% block title %}Dashboard - Evidence Management System{% endblock %}
+
+{% block extra_css %}
+    .stat-trend {
+        display: inline-block;
+        padding: 4px 10px;
+        background: var(--mono-100);
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        margin-top: 12px;
+    }
+
+    .action-list {
+        margin-top: 20px;
+    }
+
+    .action-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px;
+        background: var(--mono-100);
+        border-radius: 12px;
+        text-decoration: none;
+        color: var(--mono-black);
+        margin-bottom: 8px;
+        transition: all 0.2s;
+    }
+
+    .action-link:hover {
+        background: var(--mono-200);
+        transform: translateX(4px);
+    }
+
+    .action-title {
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 2px;
+    }
+
+    .action-desc {
+        font-size: 12px;
+        color: var(--mono-500);
+    }
+
+    .status-indicator {
+        width: 8px;
+        height: 8px;
+        background: #22c55e;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    .welcome-text {
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        line-height: 1.2;
+    }
+
+    .time-text {
+        font-size: 13px;
+        color: var(--mono-500);
+        font-weight: 500;
+    }
+{% endblock %}
+
+{% block content %}
+<div id="errorMessage" class="alert alert-error"></div>
+
+<!-- Admin Dashboard -->
+<div id="adminDashboard" style="display: none;">
+    <!-- Row 1: Welcome + Quick Stats -->
+    <div class="bento-grid">
+        <div class="bento-box span-8 medium">
+            <div class="welcome-text" id="welcomeText">Welcome back</div>
+            <div class="time-text" id="timeText"></div>
+            <div style="margin-top: 24px;">
+                <span class="status-indicator"></span>
+                <span style="font-size: 13px; color: var(--mono-500);">All systems operational</span>
+            </div>
+        </div>
+        <div class="bento-box span-4 medium">
+            <div class="bento-label">Total Users</div>
+            <div class="bento-value" id="statUsers">0</div>
+            <div class="stat-trend">Active accounts</div>
+        </div>
+    </div>
+
+    <!-- Row 2: Stats Grid -->
+    <div class="bento-grid">
+        <div class="bento-box span-4 short">
+            <div class="bento-label">Projects</div>
+            <div class="bento-value" id="statProjects">0</div>
+            <div class="bento-subtitle">Active</div>
+        </div>
+        <div class="bento-box span-4 short">
+            <div class="bento-label">Evidence Items</div>
+            <div class="bento-value" id="statEvidence">0</div>
+            <div class="bento-subtitle">Submitted</div>
+        </div>
+        <div class="bento-box span-4 short">
+            <div class="bento-label">Components</div>
+            <div class="bento-value" id="statComponents">0</div>
+            <div class="bento-subtitle">Tracked</div>
+        </div>
+    </div>
+
+    <!-- Row 3: Actions -->
+    <div class="bento-grid">
+        <div class="bento-box span-6 tall">
+            <div class="bento-label">User Management</div>
+            <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">Manage Access</div>
+            <div class="bento-subtitle">Approve users, assign roles, and configure permissions</div>
+            <a href="/users" class="bento-action">
+                Open User Management →
+            </a>
+        </div>
+        <div class="bento-box span-6 tall">
+            <div class="bento-label">Project Overview</div>
+            <div style="font-size: 18px; font-weight: 600; margin-bottom: 8px;">All Projects</div>
+            <div class="bento-subtitle">Browse complete project hierarchy and evidence</div>
+            <a href="/hierarchy" class="bento-action">
+                View All Projects →
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Engineer Dashboard -->
+<div id="engineerDashboard" style="display: none;">
+    <div class="bento-grid">
+        <div class="bento-box span-8 medium">
+            <div class="welcome-text">Your Projects</div>
+            <div class="time-text">Evidence management workspace</div>
+            <a href="/hierarchy" class="bento-action">
+                Create New Project →
+            </a>
+        </div>
+        <div class="bento-box span-4 medium">
+            <div class="bento-label">Your Projects</div>
+            <div class="bento-value" id="engStatProjects">0</div>
+            <div class="stat-trend">Active</div>
+        </div>
+    </div>
+
+    <div class="bento-grid">
+        <div class="bento-box span-6 short">
+            <div class="bento-label">Evidence Items</div>
+            <div class="bento-value" id="engStatEvidence">0</div>
+            <div class="bento-subtitle">Submitted</div>
+        </div>
+        <div class="bento-box span-6 short">
+            <div class="bento-label">Components</div>
+            <div class="bento-value" id="engStatComponents">0</div>
+            <div class="bento-subtitle">Tracked</div>
+        </div>
+    </div>
+
+    <div class="bento-grid">
+        <div class="bento-box span-12 medium">
+            <div class="bento-label">Quick Actions</div>
+            <div class="action-list">
+                <a href="/hierarchy" class="action-link">
+                    <div>
+                        <div class="action-title">Manage Projects</div>
+                        <div class="action-desc">View and manage your project evidence</div>
+                    </div>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Auditor Dashboard -->
+<div id="auditorDashboard" style="display: none;">
+    <div class="bento-grid">
+        <div class="bento-box span-8 medium">
+            <div class="welcome-text">Review Dashboard</div>
+            <div class="time-text">Audit and compliance workspace</div>
+        </div>
+        <div class="bento-box span-4 medium">
+            <div class="bento-label">Total Projects</div>
+            <div class="bento-value" id="audStatProjects">0</div>
+            <div class="stat-trend">For review</div>
+        </div>
+    </div>
+
+    <div class="bento-grid">
+        <div class="bento-box span-6 short">
+            <div class="bento-label">Evidence Items</div>
+            <div class="bento-value" id="audStatEvidence">0</div>
+            <div class="bento-subtitle">Total</div>
+        </div>
+        <div class="bento-box span-6 short">
+            <div class="bento-label">Components</div>
+            <div class="bento-value" id="audStatComponents">0</div>
+            <div class="bento-subtitle">Tracked</div>
+        </div>
+    </div>
+
+    <div class="bento-grid">
+        <div class="bento-box span-12 medium">
+            <div class="bento-label">Review Actions</div>
+            <div class="action-list">
+                <a href="/hierarchy" class="action-link">
+                    <div>
+                        <div class="action-title">Project Overview</div>
+                        <div class="action-desc">Review all project evidence and documentation</div>
+                    </div>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Guest Dashboard -->
+<div id="guestDashboard" style="display: none;">
+    <div class="bento-grid">
+        <div class="bento-box span-12 tall" style="text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+            <div style="font-size: 64px; opacity: 0.2; margin-bottom: 24px;">⏳</div>
+            <div style="font-size: 24px; font-weight: 700; margin-bottom: 12px;">Access Pending</div>
+            <div class="bento-subtitle">Your account is awaiting administrator approval</div>
+            <div style="margin-top: 8px; font-size: 12px; color: var(--mono-400);">Please contact your system administrator</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function updateTime() {
+        const now = new Date();
+        const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        const date = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+        const timeEl = document.getElementById('timeText');
+        if (timeEl) {
+            timeEl.textContent = `${date} · ${time}`;
+        }
+    }
+
+    async function loadDashboard() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/auth/me', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!response.ok) throw new Error('Auth failed');
+
+            const user = await response.json();
+            const userName = user.email.split('@')[0];
+
+            // Update welcome text
+            const welcomeEl = document.getElementById('welcomeText');
+            if (welcomeEl) {
+                welcomeEl.textContent = `Welcome back, ${userName}`;
+            }
+
+            if (user.role === 1) {
+                document.getElementById('adminDashboard').style.display = 'block';
+                updateTime();
+                setInterval(updateTime, 60000);
+                await loadMetrics('admin');
+            } else if (user.role === 2) {
+                document.getElementById('engineerDashboard').style.display = 'block';
+                await loadMetrics('engineer');
+            } else if (user.role === 3) {
+                document.getElementById('auditorDashboard').style.display = 'block';
+                await loadMetrics('auditor');
+            } else {
+                document.getElementById('guestDashboard').style.display = 'block';
+            }
+        } catch (error) {
+            document.getElementById('errorMessage').textContent = 'Failed to load dashboard';
+            document.getElementById('errorMessage').style.display = 'block';
+            setTimeout(() => {
+                localStorage.removeItem('access_token');
+                window.location.href = '/login';
+            }, 2000);
+        }
+    }
+
+    async function loadMetrics(role) {
+        const token = localStorage.getItem('access_token');
+        try {
+            const [projectsRes, componentsRes, evidenceRes, usersRes] = await Promise.all([
+                fetch('/api/projects/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/components/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/evidence/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                role === 'admin' ? fetch('/api/users/', { headers: { 'Authorization': `Bearer ${token}` }}).catch(() => ({ ok: false })) : Promise.resolve({ ok: false })
+            ]);
+
+            const projects = await projectsRes.json();
+            const components = await componentsRes.json();
+            const evidence = await evidenceRes.json();
+
+            const prefix = role === 'admin' ? 'stat' : role === 'engineer' ? 'engStat' : 'audStat';
+
+            const projectEl = document.getElementById(`${prefix}Projects`);
+            const componentEl = document.getElementById(`${prefix}Components`);
+            const evidenceEl = document.getElementById(`${prefix}Evidence`);
+
+            if (projectEl) projectEl.textContent = projects.length;
+            if (componentEl) componentEl.textContent = components.length;
+            if (evidenceEl) evidenceEl.textContent = evidence.length;
+
+            if (usersRes.ok && role === 'admin') {
+                const users = await usersRes.json();
+                const userEl = document.getElementById('statUsers');
+                if (userEl) userEl.textContent = users.length;
+            }
+        } catch (error) {
+            console.error('Failed to load metrics:', error);
+        }
+    }
+
+    loadDashboard();
+</script>
+{% endblock %}

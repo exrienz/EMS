@@ -1,0 +1,373 @@
+{% extends "base_bento.html" %}
+
+{% block title %}Projects - Evidence Management System{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h1>Projects</h1>
+    <a href="/dashboard" class="btn">Back to Dashboard</a>
+</div>
+
+<div id="errorMessage" class="alert alert-error" style="display: none;"></div>
+<div id="successMessage" class="alert alert-success" style="display: none;"></div>
+
+<!-- Create Project Section (Engineers and Admins only) -->
+<div id="createProjectSection" style="display: none;">
+    <div class="card">
+        <h2 style="margin-bottom: 1rem;">Create New Project</h2>
+        <form id="createProjectForm">
+            <div class="form-group">
+                <label for="projectName">Project Name *</label>
+                <input type="text" id="projectName" class="form-input" required maxlength="255">
+            </div>
+
+            <div class="form-group">
+                <label for="projectDescription">Description</label>
+                <textarea id="projectDescription" class="form-textarea" rows="4"></textarea>
+            </div>
+
+            <button type="submit" class="btn">Create Project</button>
+        </form>
+    </div>
+</div>
+
+<!-- Projects List -->
+<div class="card">
+    <h2 style="margin-bottom: 1rem;">My Projects</h2>
+
+    <div id="loadingProjects" style="text-align: center; padding: 2rem;">
+        <p>Loading projects...</p>
+    </div>
+
+    <div id="projectsContainer" style="display: none;">
+        <div id="projectsList"></div>
+        <div id="noProjects" style="display: none; padding: 2rem; text-align: center; color: #666;">
+            <p>No projects found. Create your first project above!</p>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Project Modal -->
+<div id="editModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; padding: 2rem;">
+    <div class="card" style="max-width: 600px; margin: 2rem auto; background: white;">
+        <h2 style="margin-bottom: 1rem;">Edit Project</h2>
+        <form id="editProjectForm">
+            <input type="hidden" id="editProjectId">
+
+            <div class="form-group">
+                <label for="editProjectName">Project Name *</label>
+                <input type="text" id="editProjectName" class="form-input" required maxlength="255">
+            </div>
+
+            <div class="form-group">
+                <label for="editProjectDescription">Description</label>
+                <textarea id="editProjectDescription" class="form-textarea" rows="4"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="submit" class="btn">Save Changes</button>
+                <button type="button" class="btn" onclick="closeEditModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentUserRole = null;
+
+    async function getCurrentUser() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login';
+            return null;
+        }
+
+        try {
+            const response = await fetch('/api/auth/me', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) {
+                window.location.href = '/login';
+                return null;
+            }
+
+            const user = await response.json();
+            currentUserRole = user.role;
+
+            // Show create section for engineers and admins
+            if (user.role === 1 || user.role === 2) {
+                document.getElementById('createProjectSection').style.display = 'block';
+            }
+
+            return user;
+        } catch (error) {
+            window.location.href = '/login';
+            return null;
+        }
+    }
+
+    async function loadProductsForProject(projectId) {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/products/?project_id=${projectId}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) return;
+
+            const products = await response.json();
+            const container = document.getElementById(`products_${projectId}`);
+
+            if (products.length === 0) {
+                container.innerHTML = '<p style="color: #999; font-size: 0.875rem; font-style: italic;">No products yet</p>';
+            } else {
+                container.innerHTML = products.map(product => `
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong>📦 ${escapeHtml(product.name)}</strong>
+                                <span style="color: #666; font-size: 0.875rem; margin-left: 0.5rem;">${escapeHtml(product.description || '')}</span>
+                            </div>
+                            <a href="/components?product_id=${product.id}" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem; background: #3498db;">Affected Hosts/Components →</a>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        } catch (error) {
+            console.error('Failed to load products:', error);
+        }
+    }
+
+    async function loadProjects() {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch('/api/projects/', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) throw new Error('Failed to load projects');
+
+            const projects = await response.json();
+
+            const container = document.getElementById('projectsList');
+            container.innerHTML = '';
+
+            if (projects.length === 0) {
+                document.getElementById('noProjects').style.display = 'block';
+            } else {
+                document.getElementById('noProjects').style.display = 'none';
+
+                projects.forEach(project => {
+                    const projectCard = document.createElement('div');
+                    projectCard.className = 'card';
+                    projectCard.style.marginBottom = '1rem';
+
+                    const createdDate = new Date(project.created_at).toLocaleDateString();
+
+                    // Check if user can edit/delete (admin or owner)
+                    const canModify = currentUserRole === 1 || project.created_by === currentUserRole;
+
+                    projectCard.innerHTML = `
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                                <div style="flex: 1;">
+                                    <h3 style="margin-bottom: 0.5rem;">📁 ${escapeHtml(project.name)}</h3>
+                                    <p style="color: #666; margin-bottom: 0.5rem;">${escapeHtml(project.description || 'No description')}</p>
+                                    <p style="font-size: 0.875rem; color: #999;">Created: ${createdDate}</p>
+                                </div>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <a href="/products?project_id=${project.id}" class="btn" style="padding: 0.5rem 1rem; font-size: 0.875rem; background: #9b59b6;">Products →</a>
+                                    ${canModify ? `
+                                        <button onclick="editProject(${project.id})" class="btn" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Edit</button>
+                                        <button onclick="deleteProject(${project.id}, '${escapeHtml(project.name)}')" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Delete</button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div id="products_${project.id}" style="margin-left: 2rem; padding-left: 1rem; border-left: 3px solid #ecf0f1;">
+                                <p style="color: #999; font-size: 0.875rem;">Loading products...</p>
+                            </div>
+                        </div>
+                    `;
+
+                    container.appendChild(projectCard);
+
+                    // Load products for this project
+                    loadProductsForProject(project.id);
+                });
+            }
+
+            document.getElementById('loadingProjects').style.display = 'none';
+            document.getElementById('projectsContainer').style.display = 'block';
+
+        } catch (error) {
+            showError('Failed to load projects: ' + error.message);
+        }
+    }
+
+    document.getElementById('createProjectForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const token = localStorage.getItem('access_token');
+        const data = {
+            name: document.getElementById('projectName').value,
+            description: document.getElementById('projectDescription').value || null
+        };
+
+        try {
+            const response = await fetch('/api/projects/', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (!response.ok) throw new Error('Failed to create project');
+
+            showSuccess('Project created successfully');
+            document.getElementById('createProjectForm').reset();
+            loadProjects();
+
+        } catch (error) {
+            showError('Failed to create project: ' + error.message);
+        }
+    });
+
+    async function editProject(projectId) {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/projects/${projectId}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) throw new Error('Failed to load project');
+
+            const project = await response.json();
+
+            document.getElementById('editProjectId').value = project.id;
+            document.getElementById('editProjectName').value = project.name;
+            document.getElementById('editProjectDescription').value = project.description || '';
+
+            document.getElementById('editModal').style.display = 'block';
+
+        } catch (error) {
+            showError('Failed to load project: ' + error.message);
+        }
+    }
+
+    function closeEditModal() {
+        document.getElementById('editModal').style.display = 'none';
+    }
+
+    document.getElementById('editProjectForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const token = localStorage.getItem('access_token');
+        const projectId = document.getElementById('editProjectId').value;
+
+        const data = {
+            name: document.getElementById('editProjectName').value,
+            description: document.getElementById('editProjectDescription').value || null
+        };
+
+        try {
+            const response = await fetch(`/api/projects/${projectId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (!response.ok) throw new Error('Failed to update project');
+
+            showSuccess('Project updated successfully');
+            closeEditModal();
+            loadProjects();
+
+        } catch (error) {
+            showError('Failed to update project: ' + error.message);
+        }
+    });
+
+    async function deleteProject(projectId, projectName) {
+        if (!confirm(`Are you sure you want to delete project "${projectName}"? This will also delete all associated evidence.`)) return;
+
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/projects/${projectId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || 'Failed to delete project');
+            }
+
+            showSuccess('Project deleted successfully');
+            loadProjects();
+
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    function showError(message) {
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.textContent = message;
+        errorDiv.style.display = 'block';
+        window.scrollTo(0, 0);
+        setTimeout(() => errorDiv.style.display = 'none', 5000);
+    }
+
+    function showSuccess(message) {
+        const successDiv = document.getElementById('successMessage');
+        successDiv.textContent = message;
+        successDiv.style.display = 'block';
+        window.scrollTo(0, 0);
+        setTimeout(() => successDiv.style.display = 'none', 3000);
+    }
+
+    function escapeHtml(text) {
+        const map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+        return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    // Initialize page
+    (async () => {
+        await getCurrentUser();
+        await loadProjects();
+
+        // Check if edit_id is in URL to auto-open edit modal
+        const urlParams = new URLSearchParams(window.location.search);
+        const editId = urlParams.get('edit_id');
+        if (editId) {
+            editProject(parseInt(editId));
+        }
+    })();
+</script>
+{% endblock %}

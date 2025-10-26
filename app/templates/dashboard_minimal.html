@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Evidence Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: var(--space-6);
+        margin-bottom: var(--space-8);
+    }
+
+    .stat-card {
+        background: var(--white);
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-lg);
+        padding: var(--space-6);
+        transition: all 200ms;
+    }
+
+    .stat-card:hover {
+        border-color: var(--primary);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .stat-label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--gray-600);
+        margin-bottom: var(--space-2);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+        font-size: 36px;
+        font-weight: 600;
+        color: var(--gray-900);
+        line-height: 1;
+    }
+
+    .quick-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: var(--space-4);
+    }
+
+    .action-card {
+        background: var(--white);
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-lg);
+        padding: var(--space-6);
+        text-decoration: none;
+        transition: all 200ms;
+    }
+
+    .action-card:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    .action-card-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--gray-900);
+        margin-bottom: var(--space-2);
+    }
+
+    .action-card-desc {
+        font-size: 13px;
+        color: var(--gray-600);
+        line-height: 1.6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-description">Welcome to your Evidence Management System</p>
+</div>
+
+<div id="statsSection" class="stats-grid" style="display: none;">
+    <div class="stat-card">
+        <div class="stat-label">Users</div>
+        <div class="stat-value" id="statUsers">0</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Projects</div>
+        <div class="stat-value" id="statProjects">0</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Products</div>
+        <div class="stat-value" id="statProducts">0</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Components</div>
+        <div class="stat-value" id="statComponents">0</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Evidence</div>
+        <div class="stat-value" id="statEvidence">0</div>
+    </div>
+</div>
+
+<div id="adminSection" style="display: none;">
+    <h2 style="font-size: 18px; font-weight: 600; margin-bottom: var(--space-4);">Quick Actions</h2>
+    <div class="quick-actions">
+        <a href="/users" class="action-card">
+            <div class="action-card-title">Manage Users</div>
+            <div class="action-card-desc">Approve users, assign roles, and manage access</div>
+        </a>
+        <a href="/hierarchy" class="action-card">
+            <div class="action-card-title">View Projects</div>
+            <div class="action-card-desc">Browse and manage all project evidence</div>
+        </a>
+    </div>
+</div>
+
+<div id="engineerSection" style="display: none;">
+    <h2 style="font-size: 18px; font-weight: 600; margin-bottom: var(--space-4);">Quick Actions</h2>
+    <div class="quick-actions">
+        <a href="/hierarchy" class="action-card">
+            <div class="action-card-title">My Projects</div>
+            <div class="action-card-desc">Create and manage your projects</div>
+        </a>
+    </div>
+</div>
+
+<div id="auditorSection" style="display: none;">
+    <h2 style="font-size: 18px; font-weight: 600; margin-bottom: var(--space-4);">Quick Actions</h2>
+    <div class="quick-actions">
+        <a href="/hierarchy" class="action-card">
+            <div class="action-card-title">Review Projects</div>
+            <div class="action-card-desc">Review all projects and evidence</div>
+        </a>
+    </div>
+</div>
+
+<div id="guestSection" style="display: none;">
+    <div class="card" style="text-align: center;">
+        <h2 style="font-size: 20px; margin-bottom: var(--space-2);">Access Pending</h2>
+        <p style="color: var(--gray-600);">Your account is pending approval from an administrator.</p>
+    </div>
+</div>
+
+<div id="errorMessage" class="alert alert-error" style="display: none;"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function loadDashboard() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/auth/me', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!response.ok) throw new Error('Auth failed');
+
+            const user = await response.json();
+
+            if (user.role === 1) {
+                document.getElementById('adminSection').style.display = 'block';
+                await loadAdminStats();
+            } else if (user.role === 2) {
+                document.getElementById('engineerSection').style.display = 'block';
+                await loadStats();
+            } else if (user.role === 3) {
+                document.getElementById('auditorSection').style.display = 'block';
+                await loadStats();
+            } else {
+                document.getElementById('guestSection').style.display = 'block';
+            }
+        } catch (error) {
+            document.getElementById('errorMessage').textContent = 'Failed to load dashboard';
+            document.getElementById('errorMessage').style.display = 'block';
+            setTimeout(() => {
+                localStorage.removeItem('access_token');
+                window.location.href = '/login';
+            }, 2000);
+        }
+    }
+
+    async function loadAdminStats() {
+        const token = localStorage.getItem('access_token');
+        try {
+            const [usersRes, projectsRes, productsRes, componentsRes, evidenceRes] = await Promise.all([
+                fetch('/api/users/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/projects/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/products/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/components/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/evidence/', { headers: { 'Authorization': `Bearer ${token}` }})
+            ]);
+
+            const users = await usersRes.json();
+            const projects = await projectsRes.json();
+            const products = await productsRes.json();
+            const components = await componentsRes.json();
+            const evidence = await evidenceRes.json();
+
+            document.getElementById('statUsers').textContent = users.length;
+            document.getElementById('statProjects').textContent = projects.length;
+            document.getElementById('statProducts').textContent = products.length;
+            document.getElementById('statComponents').textContent = components.length;
+            document.getElementById('statEvidence').textContent = evidence.length;
+            document.getElementById('statsSection').style.display = 'grid';
+        } catch (error) {
+            console.error('Failed to load stats:', error);
+        }
+    }
+
+    async function loadStats() {
+        const token = localStorage.getItem('access_token');
+        try {
+            const [projectsRes, productsRes, componentsRes, evidenceRes] = await Promise.all([
+                fetch('/api/projects/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/products/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/components/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/evidence/', { headers: { 'Authorization': `Bearer ${token}` }})
+            ]);
+
+            const projects = await projectsRes.json();
+            const products = await productsRes.json();
+            const components = await componentsRes.json();
+            const evidence = await evidenceRes.json();
+
+            document.getElementById('statProjects').textContent = projects.length;
+            document.getElementById('statProducts').textContent = products.length;
+            document.getElementById('statComponents').textContent = components.length;
+            document.getElementById('statEvidence').textContent = evidence.length;
+            document.getElementById('statsSection').style.display = 'grid';
+            document.getElementById('statsSection').children[0].style.display = 'none';
+        } catch (error) {
+            console.error('Failed to load stats:', error);
+        }
+    }
+
+    loadDashboard();
+</script>
+{% endblock %}

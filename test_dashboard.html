@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard Test</title>
+</head>
+<body>
+    <h1>Dashboard Test Page</h1>
+    <p>This page will test the dashboard by:</p>
+    <ol>
+        <li>Registering a new admin user</li>
+        <li>Logging in</li>
+        <li>Opening dashboard in new tab</li>
+    </ol>
+
+    <div id="status"></div>
+
+    <script>
+        async function testDashboard() {
+            const status = document.getElementById('status');
+
+            try {
+                // Register admin
+                status.innerHTML += '<p>Registering admin user...</p>';
+                const registerRes = await fetch('http://localhost:8000/api/auth/register', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: 'email=admin@test.com&password=admin12345'
+                });
+
+                if (!registerRes.ok) {
+                    status.innerHTML += '<p style="color:red">Registration failed: ' + await registerRes.text() + '</p>';
+                    return;
+                }
+
+                status.innerHTML += '<p style="color:green">✓ Admin registered</p>';
+
+                // Login
+                status.innerHTML += '<p>Logging in...</p>';
+                const loginRes = await fetch('http://localhost:8000/api/auth/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: 'username=admin@test.com&password=admin12345',
+                    credentials: 'include'
+                });
+
+                if (!loginRes.ok) {
+                    status.innerHTML += '<p style="color:red">Login failed</p>';
+                    return;
+                }
+
+                const data = await loginRes.json();
+                localStorage.setItem('access_token', data.access_token);
+
+                status.innerHTML += '<p style="color:green">✓ Login successful</p>';
+                status.innerHTML += '<p><strong>Access Token:</strong> ' + data.access_token.substring(0, 50) + '...</p>';
+
+                // Get user info
+                status.innerHTML += '<p>Getting user info...</p>';
+                const userRes = await fetch('http://localhost:8000/api/auth/me', {
+                    headers: {'Authorization': 'Bearer ' + data.access_token}
+                });
+
+                const user = await userRes.json();
+                status.innerHTML += '<p><strong>User:</strong> ' + user.email + ' (Role: ' + user.role + ')</p>';
+
+                if (user.role === 1) {
+                    status.innerHTML += '<p style="color:green">✓ User is admin!</p>';
+                    status.innerHTML += '<p><a href="http://localhost:8000/dashboard" target="_blank" style="font-size:20px; padding:10px 20px; background:#3498db; color:white; text-decoration:none; border-radius:5px;">Open Dashboard</a></p>';
+                    status.innerHTML += '<p><em>Make sure to HARD REFRESH (Ctrl+Shift+R or Cmd+Shift+R) the dashboard page!</em></p>';
+                }
+
+            } catch (error) {
+                status.innerHTML += '<p style="color:red">Error: ' + error.message + '</p>';
+            }
+        }
+
+        testDashboard();
+    </script>
+</body>
+</html>

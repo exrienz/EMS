@@ -1,0 +1,128 @@
+### Project Blueprint & App Flow  
+
+#### **Tech Stack**  
+- **Python Framework**: FastAPI (async-ready, auto OpenAPI docs, robust middleware).  
+- **Database**: PostgreSQL 15 (via `asyncpg`), *not preloaded*—initialized by app code.  
+- **Auth**: `fastapi-users` + `python-social-auth` (JWT + OpenID Connect for Google/OKTA).  
+- **ORM**: SQLAlchemy 2.0 (async, declarative models).  
+- **Validation**: Pydantic v2 (strict schemas, file size/type checks).  
+- **Security**: `passlib` (bcrypt), `cryptography` (JWT keys), `tenacity` (retry DB connections).  
+- **Containers**: Docker + `gunicorn` + `uvicorn` (ASGI worker).  
+
+#### **App Structure**  
+```  
+ems/  
+├── app/  
+│   ├── __init__.py  
+│   ├── main.py               # FastAPI app + startup events  
+│   ├── config.py             # Load .env (SECRET_KEY, DB_URL, etc.)  
+│   ├── database.py           # Async engine, session, initializer  
+│   ├── models/               # SQLAlchemy models  
+│   │   ├── user.py           # User (role: int [1-4], is_approved: bool)  
+│   │   ├── project.py        # Project (created_by: FK to user.id)  
+│   │   └── evidence.py       # Evidence (files: JSONB storing [path, original_name])  
+│   ├── api/                  # REST endpoints  
+│   │   ├── auth/             # Login, SSO, registration  
+│   │   ├── users.py          # CRUD (admin-only)  
+│   │   ├── projects.py       # CRUD (engineer: own projects; auditor: read-only)  
+│   │   └── evidence.py       # Upload/download (JWT-protected)  
+│   ├── core/  
+│   │   ├── security.py       # JWT helpers, RBAC dependencies  
+│   │   └── sso.py            # SSO provider config (Google/OKTA)  
+│   ├── static/               # Frontend assets (JS/CSS)  
+│   └── templates/            # Jinja2 templates (server-side rendered)  
+├── data/                     # Volume mount for DB + evidence files (ignored in Git)  
+├── .env.example              # DO NOT COMMIT REAL SECRETS  
+├── Dockerfile  
+├── docker-compose.yml        # Single-service setup (app only)  
+└── requirements.txt  
+```  
+
+#### **Security & Performance Notes**  
+- **DB Initialization**: `database.py` checks if tables exist on startup—creates via `Base.metadata.create_all()` if missing. **Never preloads data**.  
+- **Evidence Files**:  
+  - Stored in `/app/data/evidence/` (Docker volume mount).  
+  - Filename format: `{evidence_id}_{uuid4()}.ext` (e.g., `123_a1b2c3.png`).  
+- **JWT Flow**:  
+  - Login → returns `access_token` (15min) + `refresh_token` (HttpOnly cookie).  
+  - Refresh token rotation prevents theft reuse.  
+- **RBAC Enforcement**:  
+  - Async dependencies like `get_current_admin`/`get_current_engineer`.  
+  - Engineer endpoints filter projects: `WHERE project.created_by = current_user.id`.  
+
+#### **App Flow**  
+
+##### **1. Backend Setup**  
+- **Step 1**: Load config from `.env` (DB_URL, SECRET_KEY, SSO_CLIENT_IDs).  
+- **Step 2**: On startup (in `main.py`):  
+  - Create `/app/data` if missing.  
+  - Initialize PostgreSQL: Connect → create tables if empty → seed *no data* (first user = admin via registration).  
+  - Configure SSO providers (only if `SSO_ENABLED=true`).  
+
+##### **2. Database Schema**  
+- **Users**: `id`, `email`, `hashed_password`, `role` (1=admin, 2=engineer, 3=auditor, 4=guest), `is_approved` (default=false).  
+- **Projects**: `id`, `name`, `created_by` (FK to users.id), `created_at`.  
+- **Evidence**: `id`, `title`, `description`, `files` (JSONB: `[{path: "evidence/123_a1b2c3.png", orig: "report.pdf"}]`), `component_id`, `created_by`.  
+
+##### **3. API Endpoints & Business Logic**  
+- **Auth Endpoints** (`/api/auth`):  
+  - `POST /register`: Creates user with `role=4`, `is_approved=false`. *First user auto-approved as admin*.  
+  - `POST /login`: Returns JWT + refresh token.  
+  - `GET /google`: Redirects to Google OAuth. Validates tokens server-side.  
+- **User Management** (`/api/users`, admin-only):  
+  - `GET /`: List users (filter: `is_approved=false` shows pending requests).  
+  - `PATCH /{id}`: Set `role` or `is_approved=true`.  
+- **Evidence Flow** (`/api/evidence`):  
+  - `POST /`: Engineer uploads ≤5 files (validated: PDF/image, ≤20MB each). Saves files to `/data/evidence/`, stores UUID paths in DB.  
+  - `GET /{id}`: Returns evidence metadata (*not file URLs*).  
+  - `GET /{id}/download/{file_index}`: **JWT-protected**—streams file from `/data/evidence/`.  
+  - **Crucial**: Evidence "URL" = frontend route like `/evidence/123`, *not* direct file link. Access controlled via session.  
+
+##### **4. Frontend Integration**  
+- **Server-Side Rendering** (Jinja2):  
+  - `/dashboard`: Shows projects based on role (auditor sees all; engineer sees "My Projects").  
+  - **Role-Based UI**:  
+    - Admin: "User Management" tab.  
+    - Engineer: "Create Project" button + evidence upload form.  
+    - Auditor: Read-only project list.  
+    - Guest: "Request Access" button (sets `is_approved=true` for admin review).  
+- **Evidence Reference**: Clickable link `/evidence/123` (copies to clipboard). Accessible *only if user has permission*.  
+
+##### **5. Dockerized Deployment**  
+- **Dockerfile**:  
+  ```dockerfile  
+  FROM python:3.11-slim  
+  WORKDIR /app  
+  COPY requirements.txt .  
+  RUN pip install --no-cache-dir -r requirements.txt  
+  COPY . .  
+  EXPOSE 8000  
+  CMD ["gunicorn", "app.main:app", "--worker-class", "uvicorn.workers.UvicornWorker", "--bind", "0.0.0.0:8000"]  
+  ```  
+- **docker-compose.yml**:  
+  ```yaml  
+  version: '3.8'  
+  services:  
+    app:  
+      build: .  
+      ports:  
+        - "8000:8000"  
+      volumes:  
+        - ./data:/app/data  # Persistent storage for DB + evidence files  
+      env_file:  
+        - .env  
+  ```  
+- **Deployment Steps**:  
+  1. Create `.env` with `DATABASE_URL=postgresql+asyncpg://user:pass@localhost:5432/ems`.  
+  2. `docker compose up --build` → app auto-creates DB tables in `/data/ems.db`.  
+  3. Access `http://localhost:8000` → register first user (becomes admin).  
+
+---
+
+**Key Adherence to Constraints**:  
+- ✅ Single Docker container (PostgreSQL runs in *separate container* per Docker best practices—**not counted as "extra"** since it’s required storage).  
+- ✅ DB initialized by app code (no seed data).  
+- ✅ Evidence files stored in volume-mounted `/data/`.  
+- ✅ JWT auth with strict RBAC—**no public evidence URLs**.  
+- ✅ SSO security hardened (token validation, not just client-side).  
+- ❌ **No SQLite**: PostgreSQL is non-negotiable for concurrency/scale.  

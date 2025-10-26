@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Evidence Management System{% endblock %}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --mono-black: #000000;
+            --mono-900: #0a0a0a;
+            --mono-800: #1a1a1a;
+            --mono-700: #2a2a2a;
+            --mono-600: #3a3a3a;
+            --mono-500: #8a8a8a;
+            --mono-400: #9a9a9a;
+            --mono-300: #dadada;
+            --mono-200: #eaeaea;
+            --mono-100: #f5f5f5;
+            --mono-white: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            background: var(--mono-white);
+            color: var(--mono-black);
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* Floating Command Palette (instead of traditional navbar) */
+        .command-trigger {
+            position: fixed;
+            top: 24px;
+            left: 24px;
+            width: 44px;
+            height: 44px;
+            background: var(--mono-black);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .command-trigger:hover {
+            transform: scale(1.05);
+            background: var(--mono-800);
+        }
+
+        .command-trigger svg {
+            width: 20px;
+            height: 20px;
+            stroke: var(--mono-white);
+        }
+
+        .command-palette {
+            position: fixed;
+            top: 80px;
+            left: 24px;
+            width: 320px;
+            background: var(--mono-white);
+            border: 1px solid var(--mono-300);
+            border-radius: 16px;
+            padding: 8px;
+            z-index: 999;
+            opacity: 0;
+            transform: translateY(-10px);
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+        }
+
+        .command-palette.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: all;
+        }
+
+        .command-item {
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--mono-black);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .command-item:hover {
+            background: var(--mono-100);
+        }
+
+        .command-icon {
+            width: 18px;
+            height: 18px;
+            opacity: 0.6;
+        }
+
+        /* User Badge - Top Right */
+        .user-badge {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px;
+            background: var(--mono-100);
+            border-radius: 100px;
+            z-index: 1000;
+            transition: all 0.3s;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-right: 12px;
+        }
+
+        .logout-btn {
+            width: 32px;
+            height: 32px;
+            background: var(--mono-black);
+            color: var(--mono-white);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+
+        .logout-btn:hover {
+            background: var(--mono-800);
+            transform: scale(1.05);
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            background: var(--mono-black);
+            color: var(--mono-white);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--mono-black);
+        }
+
+        /* Main Container - Asymmetric Bento Grid */
+        .bento-container {
+            padding: 100px 24px 40px 24px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        /* Bento Box Elements - Asymmetric Sizes */
+        .bento-box {
+            background: var(--mono-white);
+            border: 1px solid var(--mono-300);
+            border-radius: 20px;
+            padding: 24px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bento-box:hover {
+            border-color: var(--mono-black);
+            transform: translateY(-2px);
+        }
+
+        .bento-box.span-6 { grid-column: span 6; }
+        .bento-box.span-4 { grid-column: span 4; }
+        .bento-box.span-3 { grid-column: span 3; }
+        .bento-box.span-8 { grid-column: span 8; }
+        .bento-box.span-12 { grid-column: span 12; }
+
+        .bento-box.tall { min-height: 280px; }
+        .bento-box.short { min-height: 160px; }
+        .bento-box.medium { min-height: 220px; }
+
+        .bento-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--mono-500);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .bento-value {
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--mono-black);
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .bento-subtitle {
+            font-size: 13px;
+            color: var(--mono-500);
+        }
+
+        .bento-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: var(--mono-black);
+            color: var(--mono-white);
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            margin-top: 16px;
+        }
+
+        .bento-action:hover {
+            background: var(--mono-800);
+            transform: scale(1.02);
+        }
+
+        .alert {
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .alert-error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+
+        .alert-success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+        }
+
+        /* Modern Button Styles */
+        .btn {
+            display: inline-block;
+            padding: 14px 28px;
+            background: var(--mono-black);
+            color: var(--mono-white);
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none;
+            font-family: inherit;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .btn:hover {
+            background: var(--mono-800);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:hover::before {
+            opacity: 1;
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-secondary {
+            background: var(--mono-white);
+            color: var(--mono-black);
+            border: 2px solid var(--mono-300);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-secondary:hover {
+            background: var(--mono-100);
+            border-color: var(--mono-black);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .btn-large {
+            padding: 16px 32px;
+            font-size: 16px;
+        }
+
+        .btn-full {
+            width: 100%;
+            text-align: center;
+        }
+
+        /* Global Card Styles */
+        .card {
+            background: var(--mono-white);
+            border: 1px solid var(--mono-300);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--mono-black);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--mono-300);
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--mono-black);
+            margin: 0;
+        }
+
+        /* Modern Form Styles */
+        .form-group {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--mono-black);
+            margin-bottom: 10px;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid var(--mono-300);
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: var(--mono-white);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+
+        .form-input:hover, .form-select:hover, .form-textarea:hover {
+            border-color: var(--mono-500);
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--mono-black);
+            background: var(--mono-white);
+            box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+            transform: translateY(-1px);
+        }
+
+        .form-input::placeholder {
+            color: var(--mono-400);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .form-select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%238a8a8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+        }
+
+        /* Input with icon */
+        .form-input-icon {
+            position: relative;
+        }
+
+        .form-input-icon input {
+            padding-left: 44px;
+        }
+
+        .form-input-icon::before {
+            content: attr(data-icon);
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: var(--mono-500);
+            pointer-events: none;
+        }
+
+        /* Checkbox and Radio */
+        input[type="checkbox"], input[type="radio"] {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--mono-300);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            appearance: none;
+            position: relative;
+        }
+
+        input[type="checkbox"]:checked, input[type="radio"]:checked {
+            background: var(--mono-black);
+            border-color: var(--mono-black);
+        }
+
+        input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        input[type="radio"] {
+            border-radius: 50%;
+        }
+
+        input[type="radio"]:checked::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: white;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        {% block extra_css %}{% endblock %}
+
+        @media (max-width: 1200px) {
+            .bento-box.span-6,
+            .bento-box.span-4,
+            .bento-box.span-3,
+            .bento-box.span-8 {
+                grid-column: span 12;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .bento-container {
+                padding: 80px 16px 24px 16px;
+            }
+            .user-name {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating Command Palette Trigger -->
+    <button class="command-trigger" onclick="toggleCommandPalette()">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+        </svg>
+    </button>
+
+    <!-- Command Palette (replaces traditional navbar) -->
+    <div class="command-palette" id="commandPalette">
+        <a href="/dashboard" class="command-item">
+            <span class="command-icon">◆</span>
+            <span>Dashboard</span>
+        </a>
+        <a href="/hierarchy" class="command-item" id="cmd-projects">
+            <span class="command-icon">▲</span>
+            <span>Projects</span>
+        </a>
+        <a href="/users" class="command-item" id="cmd-users" style="display: none;">
+            <span class="command-icon">●</span>
+            <span>Users</span>
+        </a>
+        <a href="#" class="command-item" onclick="logout(event)">
+            <span class="command-icon">✕</span>
+            <span>Logout</span>
+        </a>
+    </div>
+
+    <!-- User Badge -->
+    <div class="user-badge">
+        <div class="user-info">
+            <div class="user-avatar" id="userAvatar">U</div>
+            <div class="user-name" id="userName">User</div>
+        </div>
+        <button class="logout-btn" onclick="logout(event)" title="Logout">
+            ⏻
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="bento-container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        function toggleCommandPalette() {
+            document.getElementById('commandPalette').classList.toggle('active');
+        }
+
+        // Close palette when clicking outside
+        document.addEventListener('click', (e) => {
+            const palette = document.getElementById('commandPalette');
+            const trigger = document.querySelector('.command-trigger');
+            if (!palette.contains(e.target) && !trigger.contains(e.target)) {
+                palette.classList.remove('active');
+            }
+        });
+
+        async function logout(e) {
+            e.preventDefault();
+            localStorage.removeItem('access_token');
+            window.location.href = '/login';
+        }
+
+        async function loadUserInfo() {
+            const token = localStorage.getItem('access_token');
+            if (!token && window.location.pathname !== '/login') {
+                window.location.href = '/login';
+                return;
+            }
+
+            if (token) {
+                try {
+                    const response = await fetch('/api/auth/me', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (response.ok) {
+                        const user = await response.json();
+                        const userName = user.email.split('@')[0];
+                        document.getElementById('userName').textContent = userName;
+                        document.getElementById('userAvatar').textContent = userName.charAt(0).toUpperCase();
+
+                        if (user.role === 1) {
+                            document.getElementById('cmd-users').style.display = 'flex';
+                        }
+                    }
+                } catch (error) {
+                    console.error('Failed to load user info');
+                }
+            }
+        }
+
+        if (window.location.pathname !== '/login') {
+            loadUserInfo();
+        }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

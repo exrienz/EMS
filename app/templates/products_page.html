@@ -1,0 +1,434 @@
+{% extends "base_bento.html" %}
+
+{% block title %}Products - Evidence Management System{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h1>Products Management</h1>
+    <div style="display: flex; gap: 1rem;">
+        <a href="/projects" class="btn">← Back to Projects</a>
+        <a href="/dashboard" class="btn">Dashboard</a>
+    </div>
+</div>
+
+<div id="errorMessage" class="alert alert-error" style="display: none;"></div>
+<div id="successMessage" class="alert alert-success" style="display: none;"></div>
+
+<!-- Project Selector -->
+<div class="card" id="projectSelectorCard">
+    <h2 style="margin-bottom: 1rem;">Select Project</h2>
+    <select id="projectFilter" class="form-select" style="max-width: 400px;">
+        <option value="">-- Select a Project --</option>
+    </select>
+</div>
+
+<!-- Create Product Section -->
+<div id="createProductSection" style="display: none;">
+    <div class="card">
+        <h2 style="margin-bottom: 1rem;">Create New Product</h2>
+        <form id="createProductForm">
+            <input type="hidden" id="selectedProjectId">
+
+            <div class="form-group">
+                <label for="productName">Product Name * (e.g., SeriMuka)</label>
+                <input type="text" id="productName" class="form-input" required maxlength="255">
+            </div>
+
+            <div class="form-group">
+                <label for="productDescription">Description</label>
+                <textarea id="productDescription" class="form-textarea" rows="3"></textarea>
+            </div>
+
+            <button type="submit" class="btn">Create Product</button>
+        </form>
+    </div>
+</div>
+
+<!-- Products List -->
+<div id="productsSection" style="display: none;">
+    <div class="card">
+        <h2 style="margin-bottom: 1rem;">Products in Selected Project</h2>
+
+        <div id="loadingProducts" style="text-align: center; padding: 2rem;">
+            <p>Loading products...</p>
+        </div>
+
+        <div id="productsContainer" style="display: none;">
+            <div id="productsList"></div>
+            <div id="noProducts" style="display: none; padding: 2rem; text-align: center; color: #666;">
+                <p>No products found. Create your first product above!</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Product Modal -->
+<div id="editModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; padding: 2rem;">
+    <div class="card" style="max-width: 600px; margin: 2rem auto; background: white;">
+        <h2 style="margin-bottom: 1rem;">Edit Product</h2>
+        <form id="editProductForm">
+            <input type="hidden" id="editProductId">
+
+            <div class="form-group">
+                <label for="editProductName">Product Name *</label>
+                <input type="text" id="editProductName" class="form-input" required maxlength="255">
+            </div>
+
+            <div class="form-group">
+                <label for="editProductDescription">Description</label>
+                <textarea id="editProductDescription" class="form-textarea" rows="3"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="submit" class="btn">Save Changes</button>
+                <button type="button" class="btn" onclick="closeEditModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentUserRole = null;
+    let currentUserId = null;
+
+    async function getCurrentUser() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login';
+            return null;
+        }
+
+        try {
+            const response = await fetch('/api/auth/me', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) {
+                window.location.href = '/login';
+                return null;
+            }
+
+            const user = await response.json();
+            currentUserRole = user.role;
+            currentUserId = user.id;
+
+            return user;
+        } catch (error) {
+            window.location.href = '/login';
+            return null;
+        }
+    }
+
+    async function loadProjects() {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch('/api/projects/', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) throw new Error('Failed to load projects');
+
+            const projects = await response.json();
+            const select = document.getElementById('projectFilter');
+
+            projects.forEach(project => {
+                const option = document.createElement('option');
+                option.value = project.id;
+                option.textContent = project.name;
+                select.appendChild(option);
+            });
+
+        } catch (error) {
+            showError('Failed to load projects: ' + error.message);
+        }
+    }
+
+    document.getElementById('projectFilter').addEventListener('change', function() {
+        const projectId = this.value;
+
+        if (projectId) {
+            document.getElementById('selectedProjectId').value = projectId;
+            document.getElementById('createProductSection').style.display = 'block';
+            document.getElementById('productsSection').style.display = 'block';
+            loadProducts(projectId);
+        } else {
+            document.getElementById('createProductSection').style.display = 'none';
+            document.getElementById('productsSection').style.display = 'none';
+        }
+    });
+
+    async function loadComponentsForProduct(productId) {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/components/?product_id=${productId}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) return;
+
+            const components = await response.json();
+            const container = document.getElementById(`components_${productId}`);
+
+            if (components.length === 0) {
+                container.innerHTML = '<p style="color: #999; font-size: 0.875rem; font-style: italic;">No affected hosts/components yet</p>';
+            } else {
+                container.innerHTML = components.map(component => `
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong>🖥️ ${escapeHtml(component.name)}</strong>
+                                ${component.host_ip ? `<span style="color: #3498db; font-size: 0.875rem; margin-left: 0.5rem;">(${escapeHtml(component.host_ip)})</span>` : ''}
+                                <p style="color: #666; font-size: 0.875rem; margin: 0.25rem 0;">${escapeHtml(component.description || '')}</p>
+                            </div>
+                            <a href="/evidence?component_id=${component.id}" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem; background: #27ae60;">Evidence →</a>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        } catch (error) {
+            console.error('Failed to load affected hosts/components:', error);
+        }
+    }
+
+    async function loadProducts(projectId) {
+        const token = localStorage.getItem('access_token');
+
+        document.getElementById('loadingProducts').style.display = 'block';
+        document.getElementById('productsContainer').style.display = 'none';
+
+        try {
+            const response = await fetch(`/api/products/?project_id=${projectId}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) throw new Error('Failed to load products');
+
+            const products = await response.json();
+
+            const container = document.getElementById('productsList');
+            container.innerHTML = '';
+
+            if (products.length === 0) {
+                document.getElementById('noProducts').style.display = 'block';
+            } else {
+                document.getElementById('noProducts').style.display = 'none';
+
+                products.forEach(product => {
+                    const productCard = document.createElement('div');
+                    productCard.className = 'card';
+                    productCard.style.marginBottom = '1rem';
+
+                    const createdDate = new Date(product.created_at).toLocaleDateString();
+                    const canModify = currentUserRole === 1 || product.created_by === currentUserId;
+
+                    productCard.innerHTML = `
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                                <div style="flex: 1;">
+                                    <h3 style="margin-bottom: 0.5rem;">📦 ${escapeHtml(product.name)}</h3>
+                                    <p style="color: #666; margin-bottom: 0.5rem;">${escapeHtml(product.description || 'No description')}</p>
+                                    <p style="font-size: 0.875rem; color: #999;">Created: ${createdDate}</p>
+                                </div>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <a href="/components?product_id=${product.id}" class="btn" style="padding: 0.5rem 1rem; font-size: 0.875rem; background: #3498db;">Affected Hosts/Components →</a>
+                                    ${canModify ? `
+                                        <button onclick="editProduct(${product.id})" class="btn" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Edit</button>
+                                        <button onclick="deleteProduct(${product.id}, '${escapeHtml(product.name)}')" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Delete</button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div id="components_${product.id}" style="margin-left: 2rem; padding-left: 1rem; border-left: 3px solid #ecf0f1;">
+                                <p style="color: #999; font-size: 0.875rem;">Loading affected hosts/components...</p>
+                            </div>
+                        </div>
+                    `;
+
+                    container.appendChild(productCard);
+
+                    // Load components for this product
+                    loadComponentsForProduct(product.id);
+
+                });
+            }
+
+            document.getElementById('loadingProducts').style.display = 'none';
+            document.getElementById('productsContainer').style.display = 'block';
+
+        } catch (error) {
+            showError('Failed to load products: ' + error.message);
+            document.getElementById('loadingProducts').style.display = 'none';
+        }
+    }
+
+    document.getElementById('createProductForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const token = localStorage.getItem('access_token');
+        const projectId = document.getElementById('selectedProjectId').value;
+
+        const data = {
+            name: document.getElementById('productName').value,
+            description: document.getElementById('productDescription').value || null,
+            project_id: parseInt(projectId)
+        };
+
+        try {
+            const response = await fetch('/api/products/', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (!response.ok) throw new Error('Failed to create product');
+
+            showSuccess('Product created successfully');
+            document.getElementById('createProductForm').reset();
+            loadProducts(projectId);
+
+        } catch (error) {
+            showError('Failed to create product: ' + error.message);
+        }
+    });
+
+    async function editProduct(productId) {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/products/${productId}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) throw new Error('Failed to load product');
+
+            const product = await response.json();
+
+            document.getElementById('editProductId').value = product.id;
+            document.getElementById('editProductName').value = product.name;
+            document.getElementById('editProductDescription').value = product.description || '';
+
+            document.getElementById('editModal').style.display = 'block';
+
+        } catch (error) {
+            showError('Failed to load product: ' + error.message);
+        }
+    }
+
+    function closeEditModal() {
+        document.getElementById('editModal').style.display = 'none';
+    }
+
+    document.getElementById('editProductForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const token = localStorage.getItem('access_token');
+        const productId = document.getElementById('editProductId').value;
+        const projectId = document.getElementById('selectedProjectId').value;
+
+        const data = {
+            name: document.getElementById('editProductName').value,
+            description: document.getElementById('editProductDescription').value || null
+        };
+
+        try {
+            const response = await fetch(`/api/products/${productId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (!response.ok) throw new Error('Failed to update product');
+
+            showSuccess('Product updated successfully');
+            closeEditModal();
+            loadProducts(projectId);
+
+        } catch (error) {
+            showError('Failed to update product: ' + error.message);
+        }
+    });
+
+    async function deleteProduct(productId, productName) {
+        if (!confirm(`Are you sure you want to delete product "${productName}"? This will also delete all affected hosts/components and evidence under it.`)) return;
+
+        const token = localStorage.getItem('access_token');
+        const projectId = document.getElementById('selectedProjectId').value;
+
+        try {
+            const response = await fetch(`/api/products/${productId}`, {
+                method: 'DELETE',
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || 'Failed to delete product');
+            }
+
+            showSuccess('Product deleted successfully');
+            loadProducts(projectId);
+
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    function showError(message) {
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.textContent = message;
+        errorDiv.style.display = 'block';
+        window.scrollTo(0, 0);
+        setTimeout(() => errorDiv.style.display = 'none', 5000);
+    }
+
+    function showSuccess(message) {
+        const successDiv = document.getElementById('successMessage');
+        successDiv.textContent = message;
+        successDiv.style.display = 'block';
+        window.scrollTo(0, 0);
+        setTimeout(() => successDiv.style.display = 'none', 3000);
+    }
+
+    function escapeHtml(text) {
+        const map = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'};
+        return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    // Initialize page
+    (async () => {
+        await getCurrentUser();
+        await loadProjects();
+
+        // Check if project_id is in URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const projectId = urlParams.get('project_id');
+
+        if (projectId) {
+            // Hide the project selector since project is already selected
+            document.getElementById('projectSelectorCard').style.display = 'none';
+
+            // Auto-select the project
+            document.getElementById('projectFilter').value = projectId;
+            document.getElementById('selectedProjectId').value = projectId;
+            document.getElementById('createProductSection').style.display = 'block';
+            document.getElementById('productsSection').style.display = 'block';
+            await loadProducts(projectId);
+
+            // Check if edit_id is in URL to auto-open edit modal
+            const editId = urlParams.get('edit_id');
+            if (editId) {
+                editProduct(parseInt(editId));
+            }
+        }
+    })();
+</script>
+{% endblock %}

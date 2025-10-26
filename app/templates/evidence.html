@@ -1,0 +1,714 @@
+{% extends "base_bento.html" %}
+
+{% block title %}Evidence - Evidence Management System{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h1>Evidence Management</h1>
+    <a href="/dashboard" class="btn">Back to Dashboard</a>
+</div>
+
+<div id="errorMessage" class="alert alert-error" style="display: none;"></div>
+<div id="successMessage" class="alert alert-success" style="display: none;"></div>
+
+<!-- Share URL Display (shown after successful upload) -->
+<div id="shareUrlSection" style="display: none; margin-bottom: 2rem;">
+    <div class="card">
+        <h3 style="margin-bottom: 1rem; color: #27ae60;">✓ Evidence Uploaded Successfully!</h3>
+        <p style="margin-bottom: 0.5rem;"><strong>Shareable URL:</strong></p>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <input type="text" id="shareUrlInput" readonly class="form-input" style="flex: 1; font-family: monospace;">
+            <button onclick="copyShareUrl()" class="btn" style="padding: 0.75rem 1.5rem;">Copy URL</button>
+        </div>
+        <p style="margin-top: 0.5rem; font-size: 0.875rem; color: #666;">
+            Share this URL with anyone - no login required to view!
+        </p>
+    </div>
+</div>
+
+<!-- Upload Evidence Section (Engineers and Admins only) -->
+<div id="uploadEvidenceSection" style="display: none;">
+    <div class="card">
+        <h2 style="margin-bottom: 1rem;">Upload Evidence</h2>
+        <form id="uploadEvidenceForm" enctype="multipart/form-data">
+            <!-- 3-Level Cascading Dropdown: Project → Product → Affected Host/Component -->
+            <div class="form-group" id="projectGroup">
+                <label for="evidenceProject">Project *</label>
+                <select id="evidenceProject" required>
+                    <option value="">-- Select Project --</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="productGroup" style="display: none;">
+                <label for="evidenceProduct">Product *</label>
+                <select id="evidenceProduct" required disabled>
+                    <option value="">-- Select Product --</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="componentGroup" style="display: none;">
+                <label for="evidenceComponent">Affected Host/Component *</label>
+                <select id="evidenceComponent" class="form-select" required disabled>
+                    <option value="">-- Select Affected Host/Component --</option>
+                </select>
+            </div>
+
+            <!-- Evidence Date -->
+            <div class="form-group">
+                <label for="evidenceDate">Evidence Date *</label>
+                <input type="date" id="evidenceDate" class="form-input" required>
+            </div>
+
+            <div class="form-group">
+                <label for="evidenceTitle">Title *</label>
+                <input type="text" id="evidenceTitle" class="form-input" required maxlength="255" placeholder="e.g., Security Assessment Report">
+            </div>
+
+            <div class="form-group">
+                <label for="evidenceDescription">Description</label>
+                <textarea id="evidenceDescription" class="form-textarea" rows="3" placeholder="Describe the evidence..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="evidenceFiles">Files * (Max 5 files, 20MB each, PDF/PNG/JPG only)</label>
+                <input type="file" id="evidenceFiles" class="form-input" multiple accept=".pdf,.png,.jpg,.jpeg" required>
+                <p id="fileInfo" style="margin-top: 0.5rem; font-size: 0.875rem; color: #666;"></p>
+            </div>
+
+            <button type="submit" class="btn" id="uploadButton">Upload Evidence</button>
+        </form>
+    </div>
+</div>
+
+<!-- Evidence List -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
+        <h2>Evidence List</h2>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <div>
+                <label for="filterComponent">Filter by Affected Host/Component:</label>
+                <select id="filterComponent" class="form-select" style="margin-left: 0.5rem;">
+                    <option value="">All Affected Hosts/Components</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="loadingEvidence" style="text-align: center; padding: 2rem;">
+        <p>Loading evidence...</p>
+    </div>
+
+    <div id="evidenceContainer" style="display: none;">
+        <div id="evidenceList"></div>
+        <div id="noEvidence" style="display: none; padding: 2rem; text-align: center; color: #666;">
+            <p>No evidence found.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentUserRole = null;
+    let currentUserId = null;
+    let userProjects = [];
+    let allProducts = [];
+    let allComponents = [];
+
+    async function getCurrentUser() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login';
+            return null;
+        }
+
+        try {
+            const response = await fetch('/api/auth/me', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) {
+                window.location.href = '/login';
+                return null;
+            }
+
+            const user = await response.json();
+            currentUserRole = user.role;
+            currentUserId = user.id;
+
+            // Show upload section for engineers and admins
+            if (user.role === 1 || user.role === 2) {
+                document.getElementById('uploadEvidenceSection').style.display = 'block';
+                await loadProjectsForUpload();
+            }
+
+            return user;
+        } catch (error) {
+            window.location.href = '/login';
+            return null;
+        }
+    }
+
+    async function loadProjectsForUpload() {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch('/api/projects/', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) throw new Error('Failed to load projects');
+
+            userProjects = await response.json();
+
+            const projectSelect = document.getElementById('evidenceProject');
+
+            userProjects.forEach(project => {
+                const option = document.createElement('option');
+                option.value = project.id;
+                option.textContent = project.name;
+                projectSelect.appendChild(option);
+            });
+
+            // Check if component_id is in URL (navigate from components page)
+            const urlParams = new URLSearchParams(window.location.search);
+            const componentId = urlParams.get('component_id');
+            if (componentId) {
+                await preloadHierarchyFromComponent(parseInt(componentId));
+            }
+
+        } catch (error) {
+            showError('Failed to load projects: ' + error.message);
+        }
+    }
+
+    // Preload hierarchy when coming from components page
+    async function preloadHierarchyFromComponent(componentId) {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            // Get component details
+            const compResponse = await fetch(`/api/components/${componentId}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!compResponse.ok) return;
+
+            const component = await compResponse.json();
+
+            // Get product details
+            const prodResponse = await fetch(`/api/products/${component.product_id}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!prodResponse.ok) return;
+
+            const product = await prodResponse.json();
+
+            // Hide project selector since it's pre-selected from hierarchy
+            document.getElementById('projectGroup').style.display = 'none';
+
+            // Set project (hidden but value retained for cascading logic)
+            const projectSelect = document.getElementById('evidenceProject');
+            projectSelect.value = product.project_id;
+            projectSelect.disabled = true;
+            projectSelect.removeAttribute('required');
+            await loadProductsForProject(product.project_id);
+
+            // Set product
+            document.getElementById('evidenceProduct').value = component.product_id;
+            await loadComponentsForProduct(component.product_id);
+
+            // Set component
+            document.getElementById('evidenceComponent').value = componentId;
+
+        } catch (error) {
+            console.error('Failed to preload hierarchy:', error);
+        }
+    }
+
+    // Cascading dropdown: Project → Products
+    document.getElementById('evidenceProject').addEventListener('change', async function() {
+        const projectId = this.value;
+        const productGroup = document.getElementById('productGroup');
+        const productSelect = document.getElementById('evidenceProduct');
+        const componentGroup = document.getElementById('componentGroup');
+        const componentSelect = document.getElementById('evidenceComponent');
+
+        // Reset products and components
+        productSelect.innerHTML = '<option value="">-- Select Product --</option>';
+        productSelect.disabled = true;
+        componentSelect.innerHTML = '<option value="">-- Select Affected Host/Component --</option>';
+        componentSelect.disabled = true;
+        componentGroup.style.display = 'none';
+
+        if (projectId) {
+            productGroup.style.display = 'block';
+            await loadProductsForProject(projectId);
+        } else {
+            productGroup.style.display = 'none';
+        }
+    });
+
+    // Cascading dropdown: Product → Components
+    document.getElementById('evidenceProduct').addEventListener('change', async function() {
+        const productId = this.value;
+        const componentGroup = document.getElementById('componentGroup');
+        const componentSelect = document.getElementById('evidenceComponent');
+
+        // Reset components
+        componentSelect.innerHTML = '<option value="">-- Select Affected Host/Component --</option>';
+        componentSelect.disabled = true;
+
+        if (productId) {
+            componentGroup.style.display = 'block';
+            await loadComponentsForProduct(productId);
+        } else {
+            componentGroup.style.display = 'none';
+        }
+    });
+
+    async function loadProductsForProject(projectId) {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/products/?project_id=${projectId}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) throw new Error('Failed to load products');
+
+            const products = await response.json();
+            const productSelect = document.getElementById('evidenceProduct');
+
+            products.forEach(product => {
+                const option = document.createElement('option');
+                option.value = product.id;
+                option.textContent = product.name;
+                productSelect.appendChild(option);
+            });
+
+            productSelect.disabled = false;
+
+        } catch (error) {
+            showError('Failed to load products: ' + error.message);
+        }
+    }
+
+    async function loadComponentsForProduct(productId) {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/components/?product_id=${productId}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) throw new Error('Failed to load affected hosts/components');
+
+            const components = await response.json();
+            const componentSelect = document.getElementById('evidenceComponent');
+
+            components.forEach(component => {
+                const option = document.createElement('option');
+                option.value = component.id;
+                option.textContent = `${component.name}${component.host_ip ? ' (' + component.host_ip + ')' : ''}`;
+                componentSelect.appendChild(option);
+            });
+
+            componentSelect.disabled = false;
+
+        } catch (error) {
+            showError('Failed to load affected hosts/components: ' + error.message);
+        }
+    }
+
+    // File input change handler
+    document.getElementById('evidenceFiles').addEventListener('change', (e) => {
+        const files = e.target.files;
+        const fileInfo = document.getElementById('fileInfo');
+
+        if (files.length > 5) {
+            fileInfo.textContent = 'Error: Maximum 5 files allowed';
+            fileInfo.style.color = '#e74c3c';
+            e.target.value = '';
+            return;
+        }
+
+        let totalSize = 0;
+        let fileNames = [];
+
+        for (let file of files) {
+            totalSize += file.size;
+            fileNames.push(file.name);
+
+            // Check file size
+            if (file.size > 20 * 1024 * 1024) {
+                fileInfo.textContent = `Error: ${file.name} exceeds 20MB`;
+                fileInfo.style.color = '#e74c3c';
+                e.target.value = '';
+                return;
+            }
+
+            // Check file type
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['pdf', 'png', 'jpg', 'jpeg'].includes(ext)) {
+                fileInfo.textContent = `Error: ${file.name} has invalid type. Only PDF, PNG, JPG allowed`;
+                fileInfo.style.color = '#e74c3c';
+                e.target.value = '';
+                return;
+            }
+        }
+
+        const totalMB = (totalSize / (1024 * 1024)).toFixed(2);
+        fileInfo.textContent = `${files.length} file(s) selected (${totalMB} MB total)`;
+        fileInfo.style.color = '#27ae60';
+    });
+
+    document.getElementById('uploadEvidenceForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const token = localStorage.getItem('access_token');
+        const uploadButton = document.getElementById('uploadButton');
+
+        const formData = new FormData();
+        formData.append('component_id', document.getElementById('evidenceComponent').value);
+        formData.append('evidence_date', document.getElementById('evidenceDate').value);
+        formData.append('title', document.getElementById('evidenceTitle').value);
+        formData.append('description', document.getElementById('evidenceDescription').value || '');
+
+        const files = document.getElementById('evidenceFiles').files;
+        for (let file of files) {
+            formData.append('files', file);
+        }
+
+        uploadButton.disabled = true;
+        uploadButton.textContent = 'Uploading...';
+
+        try {
+            const response = await fetch('/api/evidence/', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                body: formData
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || 'Failed to upload evidence');
+            }
+
+            const evidence = await response.json();
+
+            // Show share URL
+            if (evidence.share_url) {
+                document.getElementById('shareUrlInput').value = evidence.share_url;
+                document.getElementById('shareUrlSection').style.display = 'block';
+                window.scrollTo(0, 0);
+            }
+
+            showSuccess('Evidence uploaded successfully');
+            document.getElementById('uploadEvidenceForm').reset();
+            document.getElementById('fileInfo').textContent = '';
+
+            // Reset cascading dropdowns
+            document.getElementById('productGroup').style.display = 'none';
+            document.getElementById('componentGroup').style.display = 'none';
+
+            loadEvidence();
+
+        } catch (error) {
+            showError('Failed to upload evidence: ' + error.message);
+        } finally {
+            uploadButton.disabled = false;
+            uploadButton.textContent = 'Upload Evidence';
+        }
+    });
+
+    function copyShareUrl() {
+        const input = document.getElementById('shareUrlInput');
+        input.select();
+        input.setSelectionRange(0, 99999); // For mobile devices
+
+        navigator.clipboard.writeText(input.value).then(() => {
+            showSuccess('Share URL copied to clipboard!');
+        }).catch(() => {
+            // Fallback for older browsers
+            document.execCommand('copy');
+            showSuccess('Share URL copied to clipboard!');
+        });
+    }
+
+    async function loadEvidence() {
+        const token = localStorage.getItem('access_token');
+        const componentFilter = document.getElementById('filterComponent').value;
+
+        let url = '/api/evidence/?';
+        const params = [];
+
+        if (componentFilter) {
+            params.push(`component_id=${componentFilter}`);
+        }
+
+        url += params.join('&');
+
+        document.getElementById('loadingEvidence').style.display = 'block';
+        document.getElementById('evidenceContainer').style.display = 'none';
+
+        try {
+            const response = await fetch(url, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) throw new Error('Failed to load evidence');
+
+            const evidenceList = await response.json();
+
+            // Load all products and components for display
+            await loadAllProductsAndComponents();
+
+            const container = document.getElementById('evidenceList');
+            container.innerHTML = '';
+
+            if (evidenceList.length === 0) {
+                document.getElementById('noEvidence').style.display = 'block';
+            } else {
+                document.getElementById('noEvidence').style.display = 'none';
+
+                for (const evidence of evidenceList) {
+                    const evidenceCard = document.createElement('div');
+                    evidenceCard.className = 'card';
+                    evidenceCard.style.marginBottom = '1rem';
+
+                    const createdDate = new Date(evidence.created_at).toLocaleDateString();
+                    const evidenceDate = new Date(evidence.evidence_date).toLocaleDateString();
+
+                    // Get hierarchy names
+                    const project = userProjects.find(p => p.id === evidence.project_id);
+                    const projectName = project ? project.name : `Project #${evidence.project_id}`;
+
+                    const component = allComponents.find(c => c.id === evidence.component_id);
+                    const componentName = component ? component.name : `Component #${evidence.component_id}`;
+                    const componentHost = component && component.host_ip ? ` (${component.host_ip})` : '';
+
+                    const product = component ? allProducts.find(p => p.id === component.product_id) : null;
+                    const productName = product ? product.name : 'Unknown Product';
+
+                    // Check if user can delete (admin or owner)
+                    const canDelete = currentUserRole === 1 || evidence.created_by === currentUserId;
+
+                    // Build files list
+                    let filesHtml = '<div style="margin-top: 1rem;">';
+                    evidence.files.forEach((file, index) => {
+                        filesHtml += `
+                            <div style="display: inline-block; margin-right: 1rem; margin-bottom: 0.5rem;">
+                                <a href="/api/evidence/${evidence.id}/download/${index}"
+                                   class="btn"
+                                   style="padding: 0.25rem 0.75rem; font-size: 0.875rem; background: #3498db;"
+                                   onclick="downloadFile(event, ${evidence.id}, ${index})">
+                                    📄 ${escapeHtml(file.original_name)}
+                                </a>
+                            </div>
+                        `;
+                    });
+                    filesHtml += '</div>';
+
+                    // Share URL section
+                    const shareUrl = evidence.share_url || `${window.location.origin}/share/${evidence.share_token}`;
+                    const shareHtml = evidence.share_token ? `
+                        <div style="margin-top: 1rem; padding: 0.75rem; background: #ecf0f1; border-radius: 4px;">
+                            <p style="margin: 0 0 0.5rem 0; font-weight: bold; font-size: 0.875rem;">Shareable URL:</p>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <input type="text" value="${shareUrl}" readonly
+                                       style="flex: 1; padding: 0.5rem; font-family: monospace; font-size: 0.875rem; background: white;"
+                                       id="shareUrl_${evidence.id}">
+                                <button onclick="copyUrl('shareUrl_${evidence.id}')" class="btn"
+                                        style="padding: 0.5rem 1rem; font-size: 0.875rem;">Copy</button>
+                                <a href="${shareUrl}" target="_blank" class="btn"
+                                   style="padding: 0.5rem 1rem; font-size: 0.875rem; background: #27ae60;">View</a>
+                            </div>
+                        </div>
+                    ` : '';
+
+                    evidenceCard.innerHTML = `
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                                <h3 style="margin: 0;">${escapeHtml(evidence.title)}</h3>
+                                ${canDelete ? `
+                                    <button onclick="deleteEvidence(${evidence.id}, '${escapeHtml(evidence.title)}')"
+                                            class="btn btn-danger"
+                                            style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                        Delete
+                                    </button>
+                                ` : ''}
+                            </div>
+                            <p style="color: #666; margin-bottom: 0.75rem;">${escapeHtml(evidence.description || 'No description')}</p>
+
+                            <!-- Hierarchy Breadcrumb -->
+                            <div>
+                                <p style="margin: 0; font-size: 0.875rem; color: #555;">
+                                    📁 <strong>${escapeHtml(projectName)}</strong> →
+                                    📦 <strong>${escapeHtml(productName)}</strong> →
+                                    🖥️ <strong>${escapeHtml(componentName)}${componentHost}</strong>
+                                </p>
+                            </div>
+
+                            <p style="font-size: 0.875rem; color: #999; margin-bottom: 0.5rem;">
+                                <strong>Evidence Date:</strong> ${evidenceDate} |
+                                <strong>Uploaded:</strong> ${createdDate} |
+                                <strong>Files:</strong> ${evidence.files.length}
+                            </p>
+
+                            ${filesHtml}
+                            ${shareHtml}
+                        </div>
+                    `;
+
+                    container.appendChild(evidenceCard);
+                }
+            }
+
+            document.getElementById('loadingEvidence').style.display = 'none';
+            document.getElementById('evidenceContainer').style.display = 'block';
+
+        } catch (error) {
+            showError('Failed to load evidence: ' + error.message);
+            document.getElementById('loadingEvidence').style.display = 'none';
+        }
+    }
+
+    async function loadAllProductsAndComponents() {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            // Load all products
+            const prodResponse = await fetch('/api/products/', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+            if (prodResponse.ok) {
+                allProducts = await prodResponse.json();
+            }
+
+            // Load all components
+            const compResponse = await fetch('/api/components/', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+            if (compResponse.ok) {
+                allComponents = await compResponse.json();
+
+                // Populate component filter
+                const filterSelect = document.getElementById('filterComponent');
+                filterSelect.innerHTML = '<option value="">All Affected Hosts/Components</option>';
+
+                allComponents.forEach(component => {
+                    const option = document.createElement('option');
+                    option.value = component.id;
+                    option.textContent = `${component.name}${component.host_ip ? ' (' + component.host_ip + ')' : ''}`;
+                    filterSelect.appendChild(option);
+                });
+            }
+
+        } catch (error) {
+            console.error('Failed to load products/affected hosts/components:', error);
+        }
+    }
+
+    function copyUrl(inputId) {
+        const input = document.getElementById(inputId);
+        input.select();
+        input.setSelectionRange(0, 99999);
+
+        navigator.clipboard.writeText(input.value).then(() => {
+            showSuccess('URL copied to clipboard!');
+        }).catch(() => {
+            document.execCommand('copy');
+            showSuccess('URL copied to clipboard!');
+        });
+    }
+
+    async function downloadFile(event, evidenceId, fileIndex) {
+        event.preventDefault();
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/evidence/${evidenceId}/download/${fileIndex}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) throw new Error('Failed to download file');
+
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+
+            // Get filename from Content-Disposition header
+            const contentDisposition = response.headers.get('Content-Disposition');
+            const filenameMatch = contentDisposition ? contentDisposition.match(/filename="?(.+)"?/i) : null;
+            a.download = filenameMatch ? filenameMatch[1] : `evidence_file_${fileIndex}`;
+
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+        } catch (error) {
+            showError('Failed to download file: ' + error.message);
+        }
+    }
+
+    async function deleteEvidence(evidenceId, evidenceTitle) {
+        if (!confirm(`Are you sure you want to delete evidence "${evidenceTitle}"? This will also delete all associated files.`)) return;
+
+        const token = localStorage.getItem('access_token');
+
+        try {
+            const response = await fetch(`/api/evidence/${evidenceId}`, {
+                method: 'DELETE',
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || 'Failed to delete evidence');
+            }
+
+            showSuccess('Evidence deleted successfully');
+            loadEvidence();
+
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    function showError(message) {
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.textContent = message;
+        errorDiv.style.display = 'block';
+        window.scrollTo(0, 0);
+        setTimeout(() => errorDiv.style.display = 'none', 5000);
+    }
+
+    function showSuccess(message) {
+        const successDiv = document.getElementById('successMessage');
+        successDiv.textContent = message;
+        successDiv.style.display = 'block';
+        window.scrollTo(0, 0);
+        setTimeout(() => successDiv.style.display = 'none', 3000);
+    }
+
+    function escapeHtml(text) {
+        const map = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'};
+        return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    // Filter change handlers
+    document.getElementById('filterComponent').addEventListener('change', loadEvidence);
+
+    // Initialize page
+    (async () => {
+        await getCurrentUser();
+        await loadEvidence();
+    })();
+</script>
+{% endblock %}

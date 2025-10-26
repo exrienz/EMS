@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shared Evidence - Evidence Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --mono-black: #000000;
+            --mono-900: #0a0a0a;
+            --mono-800: #1a1a1a;
+            --mono-500: #8a8a8a;
+            --mono-300: #dadada;
+            --mono-200: #eaeaea;
+            --mono-100: #f5f5f5;
+            --mono-white: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: var(--mono-black);
+            background: var(--mono-white);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: var(--mono-white);
+            padding: 2.5rem 2rem;
+            border: 1px solid var(--mono-300);
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: var(--mono-black);
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--mono-500);
+            font-size: 14px;
+        }
+
+        .card {
+            background: var(--mono-white);
+            padding: 2rem;
+            border: 1px solid var(--mono-300);
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--mono-black);
+            transform: translateY(-2px);
+        }
+
+        .card h2 {
+            color: var(--mono-black);
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--mono-300);
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .info-item {
+            padding: 1.25rem;
+            background: var(--mono-100);
+            border-radius: 12px;
+            border: 1px solid var(--mono-300);
+        }
+
+        .info-item label {
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--mono-500);
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .info-item .value {
+            font-size: 15px;
+            color: var(--mono-black);
+            font-weight: 600;
+        }
+
+        .breadcrumb {
+            background: var(--mono-100);
+            padding: 1.25rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--mono-300);
+        }
+
+        .breadcrumb p {
+            margin: 0;
+            color: var(--mono-black);
+            font-size: 14px;
+        }
+
+        .breadcrumb strong {
+            color: var(--mono-black);
+            font-weight: 700;
+        }
+
+        .description {
+            background: var(--mono-100);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--mono-300);
+        }
+
+        .description h3 {
+            color: var(--mono-black);
+            margin-bottom: 0.75rem;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .description p {
+            color: var(--mono-black);
+            line-height: 1.7;
+        }
+
+        .files-section {
+            margin-top: 2rem;
+        }
+
+        .files-section h3 {
+            color: var(--mono-black);
+            margin-bottom: 1rem;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .files-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .file-card {
+            background: var(--mono-white);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--mono-300);
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .file-card:hover {
+            border-color: var(--mono-black);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.2);
+        }
+
+        .file-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .file-name {
+            font-size: 0.875rem;
+            color: #555;
+            word-break: break-word;
+            margin-bottom: 0.75rem;
+        }
+
+        .download-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: var(--mono-black);
+            color: var(--mono-white);
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .download-btn:hover {
+            background: var(--mono-800);
+            transform: translateY(-1px);
+        }
+
+        .alert {
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .alert-error {
+            background: #fee;
+            border-left: 4px solid #e74c3c;
+            color: #c0392b;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: white;
+            font-size: 1.25rem;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 3rem;
+            padding: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .footer a {
+            color: white;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 1rem 0.5rem;
+            }
+
+            .card {
+                padding: 1.25rem;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .files-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Shared Evidence</h1>
+            <p>Public Evidence View - No Login Required</p>
+        </div>
+
+        <div id="loading" class="loading">
+            Loading evidence...
+        </div>
+
+        <div id="error" class="alert alert-error" style="display: none;">
+            <strong>Error:</strong> <span id="errorMessage"></span>
+        </div>
+
+        <div id="content" style="display: none;">
+            <!-- Evidence Details -->
+            <div class="card">
+                <h2 id="evidenceTitle"></h2>
+
+                <div class="info-grid">
+                    <div class="info-item">
+                        <label>Evidence Date</label>
+                        <div class="value" id="evidenceDate"></div>
+                    </div>
+                    <div class="info-item">
+                        <label>Uploaded On</label>
+                        <div class="value" id="uploadedDate"></div>
+                    </div>
+                    <div class="info-item">
+                        <label>Number of Files</label>
+                        <div class="value" id="fileCount"></div>
+                    </div>
+                </div>
+
+                <!-- Hierarchy Breadcrumb -->
+                <div class="breadcrumb">
+                    <p>
+                        <strong>Location:</strong><br>
+                        📁 Project: <strong id="projectName"></strong><br>
+                        📦 Product: <strong id="productName"></strong><br>
+                        🖥️ Affected Host/Component: <strong id="componentName"></strong>
+                    </p>
+                </div>
+
+                <!-- Description -->
+                <div class="description" id="descriptionSection" style="display: none;">
+                    <h3>Description</h3>
+                    <p id="evidenceDescription"></p>
+                </div>
+            </div>
+
+            <!-- Files Section -->
+            <div class="card files-section">
+                <h3>📎 Evidence Files</h3>
+                <div class="files-grid" id="filesGrid"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Powered by <a href="/">Evidence Management System</a></p>
+        </div>
+    </div>
+
+    <script>
+        const shareToken = window.location.pathname.split('/').pop();
+
+        async function loadEvidence() {
+            try {
+                const response = await fetch(`/api/share/${shareToken}`);
+
+                if (!response.ok) {
+                    throw new Error(response.status === 404 ? 'Evidence not found' : 'Failed to load evidence');
+                }
+
+                const evidence = await response.json();
+
+                // Set title
+                document.getElementById('evidenceTitle').textContent = evidence.title;
+                document.title = `${evidence.title} - Shared Evidence`;
+
+                // Set dates
+                const evidenceDate = new Date(evidence.evidence_date).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                const uploadedDate = new Date(evidence.created_at).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+
+                document.getElementById('evidenceDate').textContent = evidenceDate;
+                document.getElementById('uploadedDate').textContent = uploadedDate;
+                document.getElementById('fileCount').textContent = evidence.files.length;
+
+                // Set hierarchy
+                document.getElementById('projectName').textContent = evidence.project_name || 'Unknown Project';
+                document.getElementById('productName').textContent = evidence.product_name || 'Unknown Product';
+
+                let componentText = evidence.component_name || 'Unknown Component';
+                if (evidence.component_host) {
+                    componentText += ` (${evidence.component_host})`;
+                }
+                document.getElementById('componentName').textContent = componentText;
+
+                // Set description
+                if (evidence.description) {
+                    document.getElementById('evidenceDescription').textContent = evidence.description;
+                    document.getElementById('descriptionSection').style.display = 'block';
+                }
+
+                // Build files grid
+                const filesGrid = document.getElementById('filesGrid');
+                filesGrid.innerHTML = '';
+
+                evidence.files.forEach((file, index) => {
+                    const fileCard = document.createElement('div');
+                    fileCard.className = 'file-card';
+
+                    // Determine file icon based on extension
+                    const ext = file.original_name.split('.').pop().toLowerCase();
+                    let icon = '📄';
+                    if (ext === 'pdf') {
+                        icon = '📕';
+                    } else if (['png', 'jpg', 'jpeg', 'gif'].includes(ext)) {
+                        icon = '🖼️';
+                    }
+
+                    fileCard.innerHTML = `
+                        <div class="file-icon">${icon}</div>
+                        <div class="file-name">${escapeHtml(file.original_name)}</div>
+                        <a href="/share/${shareToken}/download/${index}"
+                           class="download-btn"
+                           download="${escapeHtml(file.original_name)}">
+                            Download
+                        </a>
+                    `;
+
+                    filesGrid.appendChild(fileCard);
+                });
+
+                // Hide loading, show content
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('errorMessage').textContent = error.message;
+                document.getElementById('error').style.display = 'block';
+            }
+        }
+
+        function escapeHtml(text) {
+            const map = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'};
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // Load evidence on page load
+        loadEvidence();
+    </script>
+</body>
+</html>

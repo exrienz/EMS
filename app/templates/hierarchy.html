@@ -1,0 +1,528 @@
+{% extends "base_bento.html" %}
+
+{% block title %}Project List - Evidence Management System{% endblock %}
+
+{% block extra_css %}
+    .tree-item {
+        margin-left: 0;
+        list-style: none;
+    }
+
+    .tree-item > ul {
+        margin-left: 2rem;
+        padding-left: 1rem;
+        border-left: 2px solid var(--mono-300);
+    }
+
+    .tree-node {
+        padding: 0.75rem;
+        margin: 0.5rem 0;
+        background: var(--mono-white);
+        border-radius: 12px;
+        border: 1px solid var(--mono-300);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .tree-node:hover {
+        background: var(--mono-100);
+        border-color: var(--mono-black);
+    }
+
+    .tree-node.project {
+        border-left: 4px solid #9b59b6;
+    }
+
+    .tree-node.product {
+        border-left: 4px solid #3498db;
+    }
+
+    .tree-node.component {
+        border-left: 4px solid #e67e22;
+    }
+
+    .tree-node.evidence {
+        border-left: 4px solid #27ae60;
+        cursor: default;
+    }
+
+    .expand-icon {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        text-align: center;
+        margin-right: 0.5rem;
+        font-weight: bold;
+        color: var(--mono-black);
+    }
+
+    .tree-children {
+        display: none;
+    }
+
+    .tree-children.expanded {
+        display: block;
+    }
+
+    .tree-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .tree-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .loading {
+        color: var(--mono-500);
+        font-style: italic;
+        padding: 0.5rem;
+    }
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h1>📁 Project List</h1>
+    <div style="display: flex; gap: 1rem;">
+        <button onclick="expandAll()" class="btn">Expand All</button>
+        <button onclick="collapseAll()" class="btn">Collapse All</button>
+        <a href="/dashboard" class="btn">Dashboard</a>
+    </div>
+</div>
+
+<div id="errorMessage" class="alert alert-error" style="display: none;"></div>
+<div id="successMessage" class="alert alert-success" style="display: none;"></div>
+
+<!-- Create Forms -->
+<div class="card" style="margin-bottom: 2rem;">
+    <h2 style="margin-bottom: 1rem;">Quick Create</h2>
+    <button onclick="showCreateProject()" class="btn">+ New Project</button>
+</div>
+
+<!-- Hierarchy Tree -->
+<div class="card">
+    <div id="loadingTree" style="text-align: center; padding: 2rem;">
+        <p>Loading hierarchy...</p>
+    </div>
+
+    <ul id="hierarchyTree" class="tree-item" style="display: none; padding: 0;"></ul>
+
+    <div id="noData" style="display: none; text-align: center; padding: 3rem; color: #666;">
+        <p>No projects found. Create your first project to get started!</p>
+    </div>
+</div>
+
+<!-- Modals will be added here dynamically -->
+<div id="modalContainer"></div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentUserRole = null;
+    let currentUserId = null;
+    let allData = {
+        projects: {},
+        products: {},
+        components: {},
+        evidence: {}
+    };
+    let selectedProject = null;
+    let selectedProduct = null;
+    let selectedComponent = null;
+
+    async function getCurrentUser() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login';
+            return null;
+        }
+
+        try {
+            const response = await fetch('/api/auth/me', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+
+            if (!response.ok) {
+                window.location.href = '/login';
+                return null;
+            }
+
+            const user = await response.json();
+            currentUserRole = user.role;
+            currentUserId = user.id;
+            return user;
+        } catch (error) {
+            window.location.href = '/login';
+            return null;
+        }
+    }
+
+    async function loadFullHierarchy() {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            // Load all data in parallel
+            const [projectsRes, productsRes, componentsRes, evidenceRes] = await Promise.all([
+                fetch('/api/projects/', {headers: {'Authorization': `Bearer ${token}`}}),
+                fetch('/api/products/', {headers: {'Authorization': `Bearer ${token}`}}),
+                fetch('/api/components/', {headers: {'Authorization': `Bearer ${token}`}}),
+                fetch('/api/evidence/', {headers: {'Authorization': `Bearer ${token}`}})
+            ]);
+
+            const projects = await projectsRes.json();
+            const products = await productsRes.json();
+            const components = await componentsRes.json();
+            const evidence = await evidenceRes.json();
+
+            // Organize data
+            projects.forEach(p => allData.projects[p.id] = {...p, products: []});
+            products.forEach(p => allData.products[p.id] = {...p, components: []});
+            components.forEach(c => allData.components[c.id] = {...c, evidence: []});
+            evidence.forEach(e => allData.evidence[e.id] = e);
+
+            // Build hierarchy
+            products.forEach(product => {
+                if (allData.projects[product.project_id]) {
+                    allData.projects[product.project_id].products.push(product.id);
+                }
+            });
+
+            components.forEach(component => {
+                if (allData.products[component.product_id]) {
+                    allData.products[component.product_id].components.push(component.id);
+                }
+            });
+
+            evidence.forEach(ev => {
+                if (allData.components[ev.component_id]) {
+                    allData.components[ev.component_id].evidence.push(ev.id);
+                }
+            });
+
+            renderTree();
+
+        } catch (error) {
+            showError('Failed to load hierarchy: ' + error.message);
+        }
+    }
+
+    function renderTree() {
+        const tree = document.getElementById('hierarchyTree');
+        const projects = Object.values(allData.projects);
+
+        if (projects.length === 0) {
+            document.getElementById('noData').style.display = 'block';
+            document.getElementById('loadingTree').style.display = 'none';
+            return;
+        }
+
+        tree.innerHTML = '';
+
+        projects.forEach(project => {
+            const li = document.createElement('li');
+            li.className = 'tree-item';
+            li.innerHTML = renderProject(project);
+            tree.appendChild(li);
+        });
+
+        document.getElementById('loadingTree').style.display = 'none';
+        tree.style.display = 'block';
+    }
+
+    function renderProject(project) {
+        const canModify = currentUserRole === 1 || currentUserRole === 2; // Admin or Engineer
+        const hasProducts = project.products && project.products.length > 0;
+
+        return `
+            <div class="tree-node project" onclick="toggleNode(event, 'project_${project.id}')">
+                <div class="tree-header">
+                    <div>
+                        <span class="expand-icon">${hasProducts ? '▶' : '○'}</span>
+                        <strong>📁 ${escapeHtml(project.name)}</strong>
+                        <span style="color: #666; margin-left: 0.5rem;">${escapeHtml(project.description || '')}</span>
+                    </div>
+                    <div class="tree-actions" onclick="event.stopPropagation();">
+                        <button onclick="selectProject(${project.id})" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem; background: #3498db;">Add Product</button>
+                        ${canModify ? `
+                            <button onclick="editProject(${project.id})" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">Edit</button>
+                            <button onclick="deleteProject(${project.id})" class="btn btn-danger" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">Delete</button>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+            ${hasProducts ? `
+                <ul class="tree-children" id="project_${project.id}">
+                    ${project.products.map(productId => renderProduct(allData.products[productId])).join('')}
+                </ul>
+            ` : ''}
+        `;
+    }
+
+    function renderProduct(product) {
+        const canModify = currentUserRole === 1 || currentUserRole === 2; // Admin or Engineer
+        const hasComponents = product.components && product.components.length > 0;
+
+        return `
+            <li class="tree-item">
+                <div class="tree-node product" onclick="toggleNode(event, 'product_${product.id}')">
+                    <div class="tree-header">
+                        <div>
+                            <span class="expand-icon">${hasComponents ? '▶' : '○'}</span>
+                            <strong>📦 ${escapeHtml(product.name)}</strong>
+                            <span style="color: #666; margin-left: 0.5rem;">${escapeHtml(product.description || '')}</span>
+                        </div>
+                        <div class="tree-actions" onclick="event.stopPropagation();">
+                            <button onclick="selectProduct(${product.id})" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem; background: #e67e22;">Add Affected Host/Component</button>
+                            ${canModify ? `
+                                <button onclick="editProduct(${product.id})" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">Edit</button>
+                                <button onclick="deleteProduct(${product.id})" class="btn btn-danger" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">Delete</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+                ${hasComponents ? `
+                    <ul class="tree-children" id="product_${product.id}">
+                        ${product.components.map(compId => renderComponent(allData.components[compId])).join('')}
+                    </ul>
+                ` : ''}
+            </li>
+        `;
+    }
+
+    function renderComponent(component) {
+        const canModify = currentUserRole === 1 || currentUserRole === 2; // Admin or Engineer
+        const hasEvidence = component.evidence && component.evidence.length > 0;
+
+        return `
+            <li class="tree-item">
+                <div class="tree-node component" onclick="toggleNode(event, 'component_${component.id}')">
+                    <div class="tree-header">
+                        <div>
+                            <span class="expand-icon">${hasEvidence ? '▶' : '○'}</span>
+                            <strong>🖥️ ${escapeHtml(component.name)}</strong>
+                            ${component.host_ip ? `<span style="color: #3498db; margin-left: 0.5rem;">(${escapeHtml(component.host_ip)})</span>` : ''}
+                            <span style="color: #666; margin-left: 0.5rem;">${escapeHtml(component.description || '')}</span>
+                        </div>
+                        <div class="tree-actions" onclick="event.stopPropagation();">
+                            <button onclick="selectComponent(${component.id})" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem; background: #27ae60;">Add Evidence</button>
+                            ${canModify ? `
+                                <button onclick="editComponent(${component.id})" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">Edit</button>
+                                <button onclick="deleteComponent(${component.id})" class="btn btn-danger" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">Delete</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+                ${hasEvidence ? `
+                    <ul class="tree-children" id="component_${component.id}">
+                        ${component.evidence.map(evId => renderEvidence(allData.evidence[evId])).join('')}
+                    </ul>
+                ` : ''}
+            </li>
+        `;
+    }
+
+    function renderEvidence(evidence) {
+        const canDelete = currentUserRole === 1 || currentUserRole === 2; // Admin or Engineer
+        const evidenceDate = new Date(evidence.evidence_date).toLocaleDateString();
+        const shareUrl = evidence.share_url || `/share/${evidence.share_token}`;
+
+        return `
+            <li class="tree-item">
+                <div class="tree-node evidence">
+                    <div class="tree-header">
+                        <div style="flex: 1;">
+                            <span class="expand-icon">📄</span>
+                            <strong>${escapeHtml(evidence.title)}</strong>
+                            <div style="margin-left: 2rem; margin-top: 0.25rem; font-size: 0.875rem; color: #666;">
+                                ${escapeHtml(evidence.description || '')}
+                            </div>
+                            <div style="margin-left: 2rem; margin-top: 0.25rem; font-size: 0.75rem; color: #999;">
+                                Date: ${evidenceDate} | Files: ${evidence.files.length}
+                            </div>
+                        </div>
+                        <div class="tree-actions" onclick="event.stopPropagation();">
+                            <a href="${shareUrl}" target="_blank" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem; background: #27ae60;">View</a>
+                            <button onclick="copyToClipboard('${shareUrl}')" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem; background: #3498db;">Copy URL</button>
+                            ${canDelete ? `
+                                <button onclick="deleteEvidence(${evidence.id})" class="btn btn-danger" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">Delete</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            </li>
+        `;
+    }
+
+    function toggleNode(event, nodeId) {
+        event.stopPropagation();
+        const node = document.getElementById(nodeId);
+        if (!node) return;
+
+        const icon = event.currentTarget.querySelector('.expand-icon');
+        if (node.classList.contains('expanded')) {
+            node.classList.remove('expanded');
+            icon.textContent = '▶';
+        } else {
+            node.classList.add('expanded');
+            icon.textContent = '▼';
+        }
+    }
+
+    function expandAll() {
+        document.querySelectorAll('.tree-children').forEach(node => {
+            node.classList.add('expanded');
+        });
+        document.querySelectorAll('.expand-icon').forEach(icon => {
+            if (icon.textContent === '▶') {
+                icon.textContent = '▼';
+            }
+        });
+    }
+
+    function collapseAll() {
+        document.querySelectorAll('.tree-children').forEach(node => {
+            node.classList.remove('expanded');
+        });
+        document.querySelectorAll('.expand-icon').forEach(icon => {
+            if (icon.textContent === '▼') {
+                icon.textContent = '▶';
+            }
+        });
+    }
+
+    function selectProject(projectId) {
+        selectedProject = projectId;
+        selectedProduct = null;
+        selectedComponent = null;
+        showCreateProduct();
+    }
+
+    function selectProduct(productId) {
+        selectedProduct = productId;
+        selectedComponent = null;
+        showCreateComponent();
+    }
+
+    function selectComponent(componentId) {
+        selectedComponent = componentId;
+        window.location.href = `/evidence?component_id=${componentId}`;
+    }
+
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            showSuccess('URL copied to clipboard!');
+        });
+    }
+
+    function showCreateProject() {
+        window.location.href = '/projects';
+    }
+
+    function showCreateProduct() {
+        if (selectedProject) {
+            window.location.href = `/products?project_id=${selectedProject}`;
+        } else {
+            showError('Please select a project first');
+        }
+    }
+
+    function showCreateComponent() {
+        if (selectedProduct) {
+            window.location.href = `/components?product_id=${selectedProduct}`;
+        } else {
+            showError('Please select a product first');
+        }
+    }
+
+    function showCreateEvidence() {
+        if (selectedComponent) {
+            window.location.href = `/evidence?component_id=${selectedComponent}`;
+        } else {
+            showError('Please select an affected host/component first');
+        }
+    }
+
+    // Edit functions that redirect with context to auto-open edit modal
+    function editProject(id) {
+        window.location.href = `/projects?edit_id=${id}`;
+    }
+    function editProduct(id) {
+        const product = allData.products[id];
+        window.location.href = `/products?project_id=${product.project_id}&edit_id=${id}`;
+    }
+    function editComponent(id) {
+        const component = allData.components[id];
+        window.location.href = `/components?product_id=${component.product_id}&edit_id=${id}`;
+    }
+
+    async function deleteProject(id) {
+        if (!confirm('Delete this project and ALL its products, affected hosts/components, and evidence?')) return;
+        const token = localStorage.getItem('access_token');
+        await fetch(`/api/projects/${id}`, {
+            method: 'DELETE',
+            headers: {'Authorization': `Bearer ${token}`}
+        });
+        location.reload();
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('Delete this product and ALL its affected hosts/components and evidence?')) return;
+        const token = localStorage.getItem('access_token');
+        await fetch(`/api/products/${id}`, {
+            method: 'DELETE',
+            headers: {'Authorization': `Bearer ${token}`}
+        });
+        location.reload();
+    }
+
+    async function deleteComponent(id) {
+        if (!confirm('Delete this affected host/component and ALL its evidence?')) return;
+        const token = localStorage.getItem('access_token');
+        await fetch(`/api/components/${id}`, {
+            method: 'DELETE',
+            headers: {'Authorization': `Bearer ${token}`}
+        });
+        location.reload();
+    }
+
+    async function deleteEvidence(id) {
+        if (!confirm('Delete this evidence?')) return;
+        const token = localStorage.getItem('access_token');
+        await fetch(`/api/evidence/${id}`, {
+            method: 'DELETE',
+            headers: {'Authorization': `Bearer ${token}`}
+        });
+        location.reload();
+    }
+
+    function showError(message) {
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.textContent = message;
+        errorDiv.style.display = 'block';
+        window.scrollTo(0, 0);
+        setTimeout(() => errorDiv.style.display = 'none', 5000);
+    }
+
+    function showSuccess(message) {
+        const successDiv = document.getElementById('successMessage');
+        successDiv.textContent = message;
+        successDiv.style.display = 'block';
+        window.scrollTo(0, 0);
+        setTimeout(() => successDiv.style.display = 'none', 3000);
+    }
+
+    function escapeHtml(text) {
+        const map = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'};
+        return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    // Initialize
+    (async () => {
+        await getCurrentUser();
+        await loadFullHierarchy();
+    })();
+</script>
+{% endblock %}

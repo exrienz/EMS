@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOGIN - Evidence Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --terminal-bg: #0a0e27;
+            --terminal-dark: #060814;
+            --terminal-panel: #111633;
+            --terminal-border: #1e2847;
+            --terminal-accent: #00d4ff;
+            --terminal-green: #00ff88;
+            --terminal-orange: #ff9f00;
+            --terminal-red: #ff3366;
+            --terminal-text: #e4e7f0;
+            --terminal-text-dim: #7982a9;
+        }
+
+        body {
+            font-family: 'SF Mono', 'Monaco', 'Consolas', 'Courier New', monospace;
+            background: var(--terminal-bg);
+            color: var(--terminal-text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Animated grid background */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(var(--terminal-border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--terminal-border) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.3;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .scan-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--terminal-accent), transparent);
+            animation: scan 3s linear infinite;
+            z-index: 0;
+            opacity: 0.5;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .login-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .terminal-window {
+            background: var(--terminal-panel);
+            border: 1px solid var(--terminal-border);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .terminal-header {
+            background: var(--terminal-dark);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--terminal-border);
+        }
+
+        .terminal-title {
+            font-size: 11px;
+            letter-spacing: 0.05em;
+            color: var(--terminal-text-dim);
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 6px;
+        }
+
+        .terminal-control {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--terminal-border);
+        }
+
+        .terminal-control:nth-child(1) { background: var(--terminal-red); }
+        .terminal-control:nth-child(2) { background: var(--terminal-orange); }
+        .terminal-control:nth-child(3) { background: var(--terminal-green); }
+
+        .terminal-body {
+            padding: 40px;
+        }
+
+        .logo-section {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo-ascii {
+            font-size: 12px;
+            line-height: 1.2;
+            color: var(--terminal-accent);
+            margin-bottom: 20px;
+            white-space: pre;
+            font-weight: 600;
+        }
+
+        .logo-text {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--terminal-text);
+            margin-bottom: 6px;
+            letter-spacing: 0.1em;
+        }
+
+        .logo-subtitle {
+            font-size: 10px;
+            color: var(--terminal-text-dim);
+            letter-spacing: 0.05em;
+        }
+
+        .form-section {
+            margin-bottom: 24px;
+        }
+
+        .form-prompt {
+            font-size: 11px;
+            color: var(--terminal-accent);
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--terminal-bg);
+            border: 1px solid var(--terminal-border);
+            border-radius: 4px;
+            color: var(--terminal-text);
+            font-size: 13px;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .form-input::placeholder {
+            color: var(--terminal-text-dim);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--terminal-accent);
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px 20px;
+            background: var(--terminal-accent);
+            color: var(--terminal-dark);
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .btn-login:hover {
+            background: var(--terminal-green);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .security-info {
+            margin-top: 20px;
+            padding: 12px;
+            background: var(--terminal-bg);
+            border: 1px solid var(--terminal-border);
+            border-left: 3px solid var(--terminal-green);
+            border-radius: 3px;
+            font-size: 10px;
+            color: var(--terminal-text-dim);
+        }
+
+        .form-footer {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 11px;
+            color: var(--terminal-text-dim);
+        }
+
+        .form-footer a {
+            color: var(--terminal-accent);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .form-footer a:hover {
+            border-bottom-color: var(--terminal-accent);
+        }
+
+        .divider {
+            margin: 28px 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--terminal-border);
+        }
+
+        .divider span {
+            background: var(--terminal-panel);
+            padding: 0 12px;
+            position: relative;
+            font-size: 10px;
+            color: var(--terminal-text-dim);
+        }
+
+        .btn-sso {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--terminal-bg);
+            border: 1px solid var(--terminal-border);
+            border-radius: 4px;
+            color: var(--terminal-text);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        .btn-sso:hover {
+            border-color: var(--terminal-accent);
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        .alert {
+            padding: 12px 14px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            font-size: 11px;
+            display: none;
+            border-left: 3px solid;
+        }
+
+        .alert-error {
+            background: rgba(255, 51, 102, 0.1);
+            border-color: var(--terminal-red);
+            color: var(--terminal-red);
+        }
+
+        .alert-success {
+            background: rgba(0, 255, 136, 0.1);
+            border-color: var(--terminal-green);
+            color: var(--terminal-green);
+        }
+
+        .system-info {
+            position: fixed;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 9px;
+            color: var(--terminal-text-dim);
+            text-align: center;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+    <div class="scan-line"></div>
+
+    <div class="login-container">
+        <div class="terminal-window">
+            <div class="terminal-header">
+                <div class="terminal-title">EVIDENCE MANAGEMENT SYSTEM v1.0.0</div>
+                <div class="terminal-controls">
+                    <div class="terminal-control"></div>
+                    <div class="terminal-control"></div>
+                    <div class="terminal-control"></div>
+                </div>
+            </div>
+
+            <div class="terminal-body">
+                <div class="logo-section">
+                    <div class="logo-ascii">███████╗███╗   ███╗███████╗
+██╔════╝████╗ ████║██╔════╝
+█████╗  ██╔████╔██║███████╗
+██╔══╝  ██║╚██╔╝██║╚════██║
+███████╗██║ ╚═╝ ██║███████║
+╚══════╝╚═╝     ╚═╝╚══════╝</div>
+                    <div class="logo-text">EVIDENCE MS</div>
+                    <div class="logo-subtitle">SECURE ACCESS TERMINAL</div>
+                </div>
+
+                <div id="errorMessage" class="alert alert-error"></div>
+                <div id="successMessage" class="alert alert-success"></div>
+
+                <form id="loginForm">
+                    <div class="form-section">
+                        <div class="form-prompt">EMAIL:</div>
+                        <input type="email" id="username" name="username" class="form-input" placeholder="name@company.com" required autocomplete="email">
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-prompt">PASSWORD:</div>
+                        <input type="password" id="password" name="password" class="form-input" placeholder="Enter password" required autocomplete="current-password">
+                    </div>
+
+                    <button type="submit" class="btn-login">AUTHENTICATE</button>
+
+                    <div class="security-info">
+                        🔒 SECURE CONNECTION | SSL/TLS ENCRYPTED
+                    </div>
+                </form>
+
+                <div class="form-footer">
+                    NO ACCESS? <a href="/register">REQUEST ACCOUNT</a>
+                </div>
+
+                {% if sso_enabled %}
+                <div class="divider">
+                    <span>ALTERNATE AUTH</span>
+                </div>
+                <a href="/api/auth/google" class="btn-sso">GOOGLE SSO</a>
+                <a href="/api/auth/okta" class="btn-sso">OKTA SSO</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="system-info">
+        SYSTEM ONLINE | CONNECTION SECURE | LATENCY: &lt;10ms
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+
+            try {
+                const formData = new URLSearchParams();
+                formData.append('username', username);
+                formData.append('password', password);
+
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData,
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('access_token', data.access_token);
+                    successDiv.textContent = 'AUTHENTICATION SUCCESSFUL. REDIRECTING...';
+                    successDiv.style.display = 'block';
+                    setTimeout(() => window.location.href = '/dashboard', 1000);
+                } else {
+                    errorDiv.textContent = data.detail ? data.detail.toUpperCase() : 'INVALID CREDENTIALS';
+                    errorDiv.style.display = 'block';
+                }
+            } catch (error) {
+                errorDiv.textContent = 'CONNECTION ERROR';
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

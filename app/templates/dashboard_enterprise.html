@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Evidence Management System{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: var(--spacing-lg);
+        margin-bottom: var(--spacing-2xl);
+    }
+
+    .metric-card {
+        background: var(--neutral-0);
+        border: 1px solid var(--neutral-200);
+        border-radius: var(--radius-lg);
+        padding: var(--spacing-xl);
+    }
+
+    .metric-label {
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--neutral-500);
+        margin-bottom: var(--spacing-md);
+    }
+
+    .metric-value {
+        font-size: var(--font-size-3xl);
+        font-weight: 700;
+        color: var(--neutral-900);
+        margin-bottom: var(--spacing-sm);
+    }
+
+    .metric-change {
+        font-size: var(--font-size-xs);
+        color: var(--neutral-600);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .section-title {
+        font-size: var(--font-size-xl);
+        font-weight: 600;
+        color: var(--neutral-900);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: var(--spacing-3xl);
+        color: var(--neutral-500);
+    }
+
+    .empty-state-icon {
+        font-size: 48px;
+        margin-bottom: var(--spacing-lg);
+        opacity: 0.3;
+    }
+
+    .action-list {
+        display: grid;
+        gap: var(--spacing-md);
+    }
+
+    .action-item {
+        background: var(--neutral-0);
+        border: 1px solid var(--neutral-200);
+        border-radius: var(--radius-md);
+        padding: var(--spacing-lg);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: all var(--transition-fast);
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .action-item:hover {
+        border-color: var(--brand-blue);
+        box-shadow: var(--shadow-base);
+    }
+
+    .action-content h3 {
+        font-size: var(--font-size-base);
+        font-weight: 600;
+        color: var(--neutral-900);
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .action-content p {
+        font-size: var(--font-size-sm);
+        color: var(--neutral-600);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Metrics Overview -->
+<div id="metricsSection" class="metrics-grid" style="display: none;">
+    <div class="metric-card">
+        <div class="metric-label">Total Users</div>
+        <div class="metric-value" id="metricUsers">0</div>
+        <div class="metric-change">System users</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Projects</div>
+        <div class="metric-value" id="metricProjects">0</div>
+        <div class="metric-change">Active projects</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Evidence Items</div>
+        <div class="metric-value" id="metricEvidence">0</div>
+        <div class="metric-change">Total submissions</div>
+    </div>
+    <div class="metric-card">
+        <div class="metric-label">Components</div>
+        <div class="metric-value" id="metricComponents">0</div>
+        <div class="metric-change">Affected components</div>
+    </div>
+</div>
+
+<!-- Admin Section -->
+<div id="adminSection" style="display: none;">
+    <div class="section-header">
+        <h2 class="section-title">Quick Actions</h2>
+    </div>
+
+    <div class="action-list">
+        <a href="/users" class="action-item">
+            <div class="action-content">
+                <h3>User Management</h3>
+                <p>Approve users, assign roles, and manage access permissions</p>
+            </div>
+            <span style="color: var(--neutral-400);">→</span>
+        </a>
+        <a href="/hierarchy" class="action-item">
+            <div class="action-content">
+                <h3>View All Projects</h3>
+                <p>Browse complete project hierarchy and evidence submissions</p>
+            </div>
+            <span style="color: var(--neutral-400);">→</span>
+        </a>
+    </div>
+
+    <!-- Recent Activity -->
+    <div style="margin-top: var(--spacing-2xl);">
+        <div class="section-header">
+            <h2 class="section-title">System Overview</h2>
+        </div>
+        <div class="card">
+            <p style="color: var(--neutral-600);">System is running normally. All services operational.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Engineer Section -->
+<div id="engineerSection" style="display: none;">
+    <div class="section-header">
+        <h2 class="section-title">Your Projects</h2>
+        <a href="/hierarchy" class="btn btn-primary">Create Project</a>
+    </div>
+
+    <div class="action-list">
+        <a href="/hierarchy" class="action-item">
+            <div class="action-content">
+                <h3>Manage Projects</h3>
+                <p>View and manage your project evidence and documentation</p>
+            </div>
+            <span style="color: var(--neutral-400);">→</span>
+        </a>
+    </div>
+</div>
+
+<!-- Auditor Section -->
+<div id="auditorSection" style="display: none;">
+    <div class="section-header">
+        <h2 class="section-title">Review Projects</h2>
+    </div>
+
+    <div class="action-list">
+        <a href="/hierarchy" class="action-item">
+            <div class="action-content">
+                <h3>Project Overview</h3>
+                <p>Review all project evidence and audit documentation</p>
+            </div>
+            <span style="color: var(--neutral-400);">→</span>
+        </a>
+    </div>
+</div>
+
+<!-- Guest Section -->
+<div id="guestSection" style="display: none;">
+    <div class="card">
+        <div class="empty-state">
+            <div class="empty-state-icon">⏳</div>
+            <h3 style="font-size: var(--font-size-xl); margin-bottom: var(--spacing-md); color: var(--neutral-700);">Access Pending</h3>
+            <p style="color: var(--neutral-600);">Your account is awaiting administrator approval.</p>
+            <p style="color: var(--neutral-500); margin-top: var(--spacing-md); font-size: var(--font-size-sm);">Please contact your system administrator for access.</p>
+        </div>
+    </div>
+</div>
+
+<div id="errorMessage" class="alert alert-error" style="display: none;"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function loadDashboard() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/auth/me', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!response.ok) throw new Error('Auth failed');
+
+            const user = await response.json();
+
+            if (user.role === 1) {
+                document.getElementById('adminSection').style.display = 'block';
+                await loadMetrics();
+            } else if (user.role === 2) {
+                document.getElementById('engineerSection').style.display = 'block';
+                await loadMetrics();
+            } else if (user.role === 3) {
+                document.getElementById('auditorSection').style.display = 'block';
+                await loadMetrics();
+            } else {
+                document.getElementById('guestSection').style.display = 'block';
+            }
+        } catch (error) {
+            document.getElementById('errorMessage').textContent = 'Failed to load dashboard data';
+            document.getElementById('errorMessage').style.display = 'block';
+            setTimeout(() => {
+                localStorage.removeItem('access_token');
+                window.location.href = '/login';
+            }, 2000);
+        }
+    }
+
+    async function loadMetrics() {
+        const token = localStorage.getItem('access_token');
+        try {
+            const [usersRes, projectsRes, componentsRes, evidenceRes] = await Promise.all([
+                fetch('/api/users/', { headers: { 'Authorization': `Bearer ${token}` }}).catch(() => ({ ok: false })),
+                fetch('/api/projects/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/components/', { headers: { 'Authorization': `Bearer ${token}` }}),
+                fetch('/api/evidence/', { headers: { 'Authorization': `Bearer ${token}` }})
+            ]);
+
+            const projects = await projectsRes.json();
+            const components = await componentsRes.json();
+            const evidence = await evidenceRes.json();
+
+            document.getElementById('metricProjects').textContent = projects.length;
+            document.getElementById('metricComponents').textContent = components.length;
+            document.getElementById('metricEvidence').textContent = evidence.length;
+
+            if (usersRes.ok) {
+                const users = await usersRes.json();
+                document.getElementById('metricUsers').textContent = users.length;
+            } else {
+                document.querySelector('.metrics-grid').children[0].style.display = 'none';
+            }
+
+            document.getElementById('metricsSection').style.display = 'grid';
+        } catch (error) {
+            console.error('Failed to load metrics:', error);
+        }
+    }
+
+    loadDashboard();
+</script>
+{% endblock %}

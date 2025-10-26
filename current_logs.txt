@@ -1,0 +1,244 @@
+app-1  | [2025-10-23 07:36:15 +0000] [1] [INFO] Starting gunicorn 21.2.0
+app-1  | [2025-10-23 07:36:15 +0000] [1] [INFO] Listening at: http://0.0.0.0:8000 (1)
+app-1  | [2025-10-23 07:36:15 +0000] [1] [INFO] Using worker: uvicorn.workers.UvicornWorker
+app-1  | [2025-10-23 07:36:15 +0000] [7] [INFO] Booting worker with pid: 7
+app-1  | [2025-10-23 07:36:15 +0000] [7] [INFO] Started server process [7]
+app-1  | [2025-10-23 07:36:15 +0000] [7] [INFO] Waiting for application startup.
+app-1  | 2025-10-23 07:36:15,597 - app.main - INFO - Starting Evidence Management System...
+app-1  | 2025-10-23 07:36:15,598 - app.main - INFO - Evidence directory: /app/data/evidence
+app-1  | 2025-10-23 07:36:15,598 - app.database - INFO - Initializing database...
+app-1  | 2025-10-23 07:36:15,614 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+app-1  | 2025-10-23 07:36:15,614 INFO sqlalchemy.engine.Engine [raw sql] ()
+app-1  | 2025-10-23 07:36:15,614 - sqlalchemy.engine.Engine - INFO - select pg_catalog.version()
+app-1  | 2025-10-23 07:36:15,614 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+app-1  | 2025-10-23 07:36:15,615 INFO sqlalchemy.engine.Engine select current_schema()
+app-1  | 2025-10-23 07:36:15,615 - sqlalchemy.engine.Engine - INFO - select current_schema()
+app-1  | 2025-10-23 07:36:15,615 INFO sqlalchemy.engine.Engine [raw sql] ()
+app-1  | 2025-10-23 07:36:15,615 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+app-1  | 2025-10-23 07:36:15,615 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+app-1  | 2025-10-23 07:36:15,615 - sqlalchemy.engine.Engine - INFO - show standard_conforming_strings
+app-1  | 2025-10-23 07:36:15,615 - sqlalchemy.engine.Engine - INFO - [raw sql] ()
+app-1  | 2025-10-23 07:36:15,615 INFO sqlalchemy.engine.Engine [raw sql] ()
+app-1  | 2025-10-23 07:36:15,616 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+app-1  | 2025-10-23 07:36:15,616 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+app-1  | 2025-10-23 07:36:15,617 INFO sqlalchemy.engine.Engine SELECT pg_catalog.pg_class.relname 
+app-1  | FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+app-1  | WHERE pg_catalog.pg_class.relkind = ANY (ARRAY[$1::VARCHAR, $2::VARCHAR]) AND pg_catalog.pg_class.relpersistence != $3::CHAR AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != $4::VARCHAR
+app-1  | 2025-10-23 07:36:15,617 - sqlalchemy.engine.Engine - INFO - SELECT pg_catalog.pg_class.relname 
+app-1  | FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+app-1  | WHERE pg_catalog.pg_class.relkind = ANY (ARRAY[$1::VARCHAR, $2::VARCHAR]) AND pg_catalog.pg_class.relpersistence != $3::CHAR AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != $4::VARCHAR
+app-1  | 2025-10-23 07:36:15,618 - sqlalchemy.engine.Engine - INFO - [generated in 0.00009s] ('r', 'p', 't', 'pg_catalog')
+app-1  | 2025-10-23 07:36:15,618 INFO sqlalchemy.engine.Engine [generated in 0.00009s] ('r', 'p', 't', 'pg_catalog')
+app-1  | 2025-10-23 07:36:15,620 - app.database - INFO - Creating database tables...
+app-1  | 2025-10-23 07:36:15,621 INFO sqlalchemy.engine.Engine SELECT pg_catalog.pg_class.relname 
+app-1  | FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+app-1  | WHERE pg_catalog.pg_class.relname = $1::VARCHAR AND pg_catalog.pg_class.relkind = ANY (ARRAY[$2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR]) AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != $7::VARCHAR
+app-1  | 2025-10-23 07:36:15,621 - sqlalchemy.engine.Engine - INFO - SELECT pg_catalog.pg_class.relname 
+app-1  | FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+app-1  | WHERE pg_catalog.pg_class.relname = $1::VARCHAR AND pg_catalog.pg_class.relkind = ANY (ARRAY[$2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR]) AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != $7::VARCHAR
+app-1  | 2025-10-23 07:36:15,621 INFO sqlalchemy.engine.Engine [generated in 0.00008s] ('users', 'r', 'p', 'f', 'v', 'm', 'pg_catalog')
+app-1  | 2025-10-23 07:36:15,621 - sqlalchemy.engine.Engine - INFO - [generated in 0.00008s] ('users', 'r', 'p', 'f', 'v', 'm', 'pg_catalog')
+app-1  | 2025-10-23 07:36:15,621 INFO sqlalchemy.engine.Engine SELECT pg_catalog.pg_class.relname 
+app-1  | FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+app-1  | WHERE pg_catalog.pg_class.relname = $1::VARCHAR AND pg_catalog.pg_class.relkind = ANY (ARRAY[$2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR]) AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != $7::VARCHAR
+app-1  | 2025-10-23 07:36:15,621 INFO sqlalchemy.engine.Engine [cached since 0.0007153s ago] ('projects', 'r', 'p', 'f', 'v', 'm', 'pg_catalog')
+app-1  | 2025-10-23 07:36:15,621 - sqlalchemy.engine.Engine - INFO - SELECT pg_catalog.pg_class.relname 
+app-1  | FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+app-1  | WHERE pg_catalog.pg_class.relname = $1::VARCHAR AND pg_catalog.pg_class.relkind = ANY (ARRAY[$2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR]) AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != $7::VARCHAR
+app-1  | 2025-10-23 07:36:15,621 - sqlalchemy.engine.Engine - INFO - [cached since 0.0007153s ago] ('projects', 'r', 'p', 'f', 'v', 'm', 'pg_catalog')
+app-1  | 2025-10-23 07:36:15,621 INFO sqlalchemy.engine.Engine SELECT pg_catalog.pg_class.relname 
+app-1  | FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+app-1  | WHERE pg_catalog.pg_class.relname = $1::VARCHAR AND pg_catalog.pg_class.relkind = ANY (ARRAY[$2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR]) AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != $7::VARCHAR
+app-1  | 2025-10-23 07:36:15,621 - sqlalchemy.engine.Engine - INFO - SELECT pg_catalog.pg_class.relname 
+app-1  | FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+app-1  | WHERE pg_catalog.pg_class.relname = $1::VARCHAR AND pg_catalog.pg_class.relkind = ANY (ARRAY[$2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR]) AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != $7::VARCHAR
+app-1  | 2025-10-23 07:36:15,622 INFO sqlalchemy.engine.Engine [cached since 0.001068s ago] ('evidence', 'r', 'p', 'f', 'v', 'm', 'pg_catalog')
+app-1  | 2025-10-23 07:36:15,622 - sqlalchemy.engine.Engine - INFO - [cached since 0.001068s ago] ('evidence', 'r', 'p', 'f', 'v', 'm', 'pg_catalog')
+app-1  | 2025-10-23 07:36:15,622 INFO sqlalchemy.engine.Engine 
+app-1  | CREATE TABLE users (
+app-1  | 	id SERIAL NOT NULL, 
+app-1  | 	email VARCHAR NOT NULL, 
+app-1  | 	hashed_password VARCHAR NOT NULL, 
+app-1  | 	role INTEGER NOT NULL, 
+app-1  | 	is_approved BOOLEAN NOT NULL, 
+app-1  | 	is_active BOOLEAN NOT NULL, 
+app-1  | 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+app-1  | 	updated_at TIMESTAMP WITH TIME ZONE, 
+app-1  | 	PRIMARY KEY (id)
+app-1  | )
+app-1  | 
+app-1  | 
+app-1  | 2025-10-23 07:36:15,622 INFO sqlalchemy.engine.Engine [no key 0.00009s] ()
+app-1  | 2025-10-23 07:36:15,622 - sqlalchemy.engine.Engine - INFO - 
+app-1  | CREATE TABLE users (
+app-1  | 	id SERIAL NOT NULL, 
+app-1  | 	email VARCHAR NOT NULL, 
+app-1  | 	hashed_password VARCHAR NOT NULL, 
+app-1  | 	role INTEGER NOT NULL, 
+app-1  | 	is_approved BOOLEAN NOT NULL, 
+app-1  | 	is_active BOOLEAN NOT NULL, 
+app-1  | 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+app-1  | 	updated_at TIMESTAMP WITH TIME ZONE, 
+app-1  | 	PRIMARY KEY (id)
+app-1  | )
+app-1  | 
+app-1  | 
+app-1  | 2025-10-23 07:36:15,622 - sqlalchemy.engine.Engine - INFO - [no key 0.00009s] ()
+app-1  | 2025-10-23 07:36:15,626 INFO sqlalchemy.engine.Engine CREATE UNIQUE INDEX ix_users_email ON users (email)
+app-1  | 2025-10-23 07:36:15,626 - sqlalchemy.engine.Engine - INFO - CREATE UNIQUE INDEX ix_users_email ON users (email)
+app-1  | 2025-10-23 07:36:15,626 - sqlalchemy.engine.Engine - INFO - [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,626 INFO sqlalchemy.engine.Engine [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,627 INFO sqlalchemy.engine.Engine CREATE INDEX ix_users_id ON users (id)
+app-1  | 2025-10-23 07:36:15,627 - sqlalchemy.engine.Engine - INFO - CREATE INDEX ix_users_id ON users (id)
+app-1  | 2025-10-23 07:36:15,627 - sqlalchemy.engine.Engine - INFO - [no key 0.00003s] ()
+app-1  | 2025-10-23 07:36:15,627 INFO sqlalchemy.engine.Engine [no key 0.00003s] ()
+app-1  | 2025-10-23 07:36:15,628 INFO sqlalchemy.engine.Engine 
+app-1  | CREATE TABLE projects (
+app-1  | 	id SERIAL NOT NULL, 
+app-1  | 	name VARCHAR(255) NOT NULL, 
+app-1  | 	description TEXT, 
+app-1  | 	created_by INTEGER NOT NULL, 
+app-1  | 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+app-1  | 	updated_at TIMESTAMP WITH TIME ZONE, 
+app-1  | 	PRIMARY KEY (id), 
+app-1  | 	FOREIGN KEY(created_by) REFERENCES users (id) ON DELETE CASCADE
+app-1  | )
+app-1  | 
+app-1  | 
+app-1  | 2025-10-23 07:36:15,628 - sqlalchemy.engine.Engine - INFO - 
+app-1  | CREATE TABLE projects (
+app-1  | 	id SERIAL NOT NULL, 
+app-1  | 	name VARCHAR(255) NOT NULL, 
+app-1  | 	description TEXT, 
+app-1  | 	created_by INTEGER NOT NULL, 
+app-1  | 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+app-1  | 	updated_at TIMESTAMP WITH TIME ZONE, 
+app-1  | 	PRIMARY KEY (id), 
+app-1  | 	FOREIGN KEY(created_by) REFERENCES users (id) ON DELETE CASCADE
+app-1  | )
+app-1  | 
+app-1  | 
+app-1  | 2025-10-23 07:36:15,628 - sqlalchemy.engine.Engine - INFO - [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,628 INFO sqlalchemy.engine.Engine [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,630 INFO sqlalchemy.engine.Engine CREATE INDEX ix_projects_id ON projects (id)
+app-1  | 2025-10-23 07:36:15,630 INFO sqlalchemy.engine.Engine [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,630 - sqlalchemy.engine.Engine - INFO - CREATE INDEX ix_projects_id ON projects (id)
+app-1  | 2025-10-23 07:36:15,630 - sqlalchemy.engine.Engine - INFO - [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,631 - sqlalchemy.engine.Engine - INFO - 
+app-1  | CREATE TABLE evidence (
+app-1  | 	id SERIAL NOT NULL, 
+app-1  | 	title VARCHAR(255) NOT NULL, 
+app-1  | 	description TEXT, 
+app-1  | 	component_id VARCHAR(100), 
+app-1  | 	files JSONB NOT NULL, 
+app-1  | 	project_id INTEGER NOT NULL, 
+app-1  | 	created_by INTEGER NOT NULL, 
+app-1  | 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+app-1  | 	updated_at TIMESTAMP WITH TIME ZONE, 
+app-1  | 	PRIMARY KEY (id), 
+app-1  | 	FOREIGN KEY(project_id) REFERENCES projects (id) ON DELETE CASCADE, 
+app-1  | 	FOREIGN KEY(created_by) REFERENCES users (id) ON DELETE CASCADE
+app-1  | )
+app-1  | 
+app-1  | 
+app-1  | 2025-10-23 07:36:15,631 INFO sqlalchemy.engine.Engine 
+app-1  | CREATE TABLE evidence (
+app-1  | 	id SERIAL NOT NULL, 
+app-1  | 	title VARCHAR(255) NOT NULL, 
+app-1  | 	description TEXT, 
+app-1  | 	component_id VARCHAR(100), 
+app-1  | 	files JSONB NOT NULL, 
+app-1  | 	project_id INTEGER NOT NULL, 
+app-1  | 	created_by INTEGER NOT NULL, 
+app-1  | 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now(), 
+app-1  | 	updated_at TIMESTAMP WITH TIME ZONE, 
+app-1  | 	PRIMARY KEY (id), 
+app-1  | 	FOREIGN KEY(project_id) REFERENCES projects (id) ON DELETE CASCADE, 
+app-1  | 	FOREIGN KEY(created_by) REFERENCES users (id) ON DELETE CASCADE
+app-1  | )
+app-1  | 
+app-1  | 
+app-1  | 2025-10-23 07:36:15,631 INFO sqlalchemy.engine.Engine [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,631 - sqlalchemy.engine.Engine - INFO - [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,633 INFO sqlalchemy.engine.Engine CREATE INDEX ix_evidence_id ON evidence (id)
+app-1  | 2025-10-23 07:36:15,633 INFO sqlalchemy.engine.Engine [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,633 - sqlalchemy.engine.Engine - INFO - CREATE INDEX ix_evidence_id ON evidence (id)
+app-1  | 2025-10-23 07:36:15,633 - sqlalchemy.engine.Engine - INFO - [no key 0.00004s] ()
+app-1  | 2025-10-23 07:36:15,634 - app.database - INFO - Database tables created successfully
+app-1  | 2025-10-23 07:36:15,634 - sqlalchemy.engine.Engine - INFO - COMMIT
+app-1  | 2025-10-23 07:36:15,634 INFO sqlalchemy.engine.Engine COMMIT
+app-1  | 2025-10-23 07:36:15,634 - app.database - INFO - Database initialization complete
+app-1  | 2025-10-23 07:36:15,634 - app.main - INFO - Database initialized successfully
+app-1  | 2025-10-23 07:36:15,634 - app.main - INFO - SSO is disabled
+app-1  | 2025-10-23 07:36:15,634 - app.main - INFO - Application startup complete
+app-1  | [2025-10-23 07:36:15 +0000] [7] [INFO] Application startup complete.
+app-1  | 2025-10-23 07:36:30,472 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+app-1  | 2025-10-23 07:36:30,472 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+app-1  | 2025-10-23 07:36:30,479 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.email = $1::VARCHAR
+app-1  | 2025-10-23 07:36:30,479 INFO sqlalchemy.engine.Engine [generated in 0.00013s] ('firstadmin@example.com',)
+app-1  | 2025-10-23 07:36:30,479 - sqlalchemy.engine.Engine - INFO - SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.email = $1::VARCHAR
+app-1  | 2025-10-23 07:36:30,479 - sqlalchemy.engine.Engine - INFO - [generated in 0.00013s] ('firstadmin@example.com',)
+app-1  | 2025-10-23 07:36:30,481 INFO sqlalchemy.engine.Engine SELECT count(users.id) AS count_1 
+app-1  | FROM users
+app-1  | 2025-10-23 07:36:30,481 INFO sqlalchemy.engine.Engine [generated in 0.00009s] ()
+app-1  | 2025-10-23 07:36:30,481 - sqlalchemy.engine.Engine - INFO - SELECT count(users.id) AS count_1 
+app-1  | FROM users
+app-1  | 2025-10-23 07:36:30,481 - sqlalchemy.engine.Engine - INFO - [generated in 0.00009s] ()
+app-1  | 2025-10-23 07:36:30,704 INFO sqlalchemy.engine.Engine INSERT INTO users (email, hashed_password, role, is_approved, is_active, updated_at) VALUES ($1::VARCHAR, $2::VARCHAR, $3::INTEGER, $4::BOOLEAN, $5::BOOLEAN, $6::TIMESTAMP WITH TIME ZONE) RETURNING users.id, users.created_at
+app-1  | 2025-10-23 07:36:30,704 INFO sqlalchemy.engine.Engine [generated in 0.00012s] ('firstadmin@example.com', '$2b$12$WrikW1CuqXloLHpXD/PGFOguOOfxRF5SfC34pvEYG1cItcM2Ij6pm', 1, True, True, None)
+app-1  | 2025-10-23 07:36:30,704 - sqlalchemy.engine.Engine - INFO - INSERT INTO users (email, hashed_password, role, is_approved, is_active, updated_at) VALUES ($1::VARCHAR, $2::VARCHAR, $3::INTEGER, $4::BOOLEAN, $5::BOOLEAN, $6::TIMESTAMP WITH TIME ZONE) RETURNING users.id, users.created_at
+app-1  | 2025-10-23 07:36:30,704 - sqlalchemy.engine.Engine - INFO - [generated in 0.00012s] ('firstadmin@example.com', '$2b$12$WrikW1CuqXloLHpXD/PGFOguOOfxRF5SfC34pvEYG1cItcM2Ij6pm', 1, True, True, None)
+app-1  | 2025-10-23 07:36:30,705 INFO sqlalchemy.engine.Engine COMMIT
+app-1  | 2025-10-23 07:36:30,705 - sqlalchemy.engine.Engine - INFO - COMMIT
+app-1  | 2025-10-23 07:36:30,707 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+app-1  | 2025-10-23 07:36:30,707 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+app-1  | 2025-10-23 07:36:30,707 - sqlalchemy.engine.Engine - INFO - SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.id = $1::INTEGER
+app-1  | 2025-10-23 07:36:30,707 - sqlalchemy.engine.Engine - INFO - [generated in 0.00006s] (1,)
+app-1  | 2025-10-23 07:36:30,707 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.id = $1::INTEGER
+app-1  | 2025-10-23 07:36:30,707 INFO sqlalchemy.engine.Engine [generated in 0.00006s] (1,)
+app-1  | 2025-10-23 07:36:30,710 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+app-1  | 2025-10-23 07:36:30,710 INFO sqlalchemy.engine.Engine ROLLBACK
+app-1  | 2025-10-23 07:36:34,216 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+app-1  | 2025-10-23 07:36:34,216 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+app-1  | 2025-10-23 07:36:34,216 - sqlalchemy.engine.Engine - INFO - SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.email = $1::VARCHAR
+app-1  | 2025-10-23 07:36:34,216 - sqlalchemy.engine.Engine - INFO - [cached since 3.737s ago] ('firstadmin@example.com',)
+app-1  | 2025-10-23 07:36:34,216 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.email = $1::VARCHAR
+app-1  | 2025-10-23 07:36:34,216 INFO sqlalchemy.engine.Engine [cached since 3.737s ago] ('firstadmin@example.com',)
+app-1  | 2025-10-23 07:36:34,421 INFO sqlalchemy.engine.Engine ROLLBACK
+app-1  | 2025-10-23 07:36:34,421 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+app-1  | 2025-10-23 07:37:10,740 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+app-1  | 2025-10-23 07:37:10,740 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+app-1  | 2025-10-23 07:37:10,740 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.email = $1::VARCHAR
+app-1  | 2025-10-23 07:37:10,740 INFO sqlalchemy.engine.Engine [cached since 40.26s ago] ('firstadmin@example.com',)
+app-1  | 2025-10-23 07:37:10,740 - sqlalchemy.engine.Engine - INFO - SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.email = $1::VARCHAR
+app-1  | 2025-10-23 07:37:10,740 - sqlalchemy.engine.Engine - INFO - [cached since 40.26s ago] ('firstadmin@example.com',)
+app-1  | 2025-10-23 07:37:10,944 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+app-1  | 2025-10-23 07:37:10,944 INFO sqlalchemy.engine.Engine ROLLBACK
+app-1  | 2025-10-23 07:37:25,522 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+app-1  | 2025-10-23 07:37:25,522 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+app-1  | 2025-10-23 07:37:25,522 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.email = $1::VARCHAR
+app-1  | 2025-10-23 07:37:25,522 - sqlalchemy.engine.Engine - INFO - SELECT users.id, users.email, users.hashed_password, users.role, users.is_approved, users.is_active, users.created_at, users.updated_at 
+app-1  | FROM users 
+app-1  | WHERE users.email = $1::VARCHAR
+app-1  | 2025-10-23 07:37:25,522 INFO sqlalchemy.engine.Engine [cached since 55.04s ago] ('firstadmin@example.com',)
+app-1  | 2025-10-23 07:37:25,522 - sqlalchemy.engine.Engine - INFO - [cached since 55.04s ago] ('firstadmin@example.com',)
+app-1  | 2025-10-23 07:37:25,726 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+app-1  | 2025-10-23 07:37:25,726 INFO sqlalchemy.engine.Engine ROLLBACK

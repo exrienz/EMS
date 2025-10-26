@@ -1,0 +1,519 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Evidence Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(249, 250, 251, 0.95) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        padding: 3rem;
+        border-radius: var(--radius-2xl);
+        margin-bottom: 2.5rem;
+        box-shadow: var(--shadow-2xl);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        position: relative;
+        overflow: hidden;
+    }
+    .dashboard-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -20%;
+        width: 400px;
+        height: 400px;
+        background: var(--gradient-primary);
+        opacity: 0.05;
+        border-radius: 50%;
+        animation: float 20s ease-in-out infinite;
+    }
+    @keyframes float {
+        0%, 100% { transform: translate(0, 0) scale(1); }
+        50% { transform: translate(-30px, 30px) scale(1.1); }
+    }
+    .dashboard-header h1 {
+        margin: 0 0 0.75rem 0;
+        font-size: 2.5rem;
+        font-family: 'Poppins', sans-serif;
+        background: var(--gradient-primary);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        letter-spacing: -0.02em;
+        font-weight: 800;
+        position: relative;
+        z-index: 1;
+    }
+    .action-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+    .action-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 1rem;
+        padding: 2rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+    .action-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        transform: scaleX(0);
+        transition: transform 0.3s ease;
+    }
+    .action-card:hover::before {
+        transform: scaleX(1);
+    }
+    .action-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+    }
+    .action-card-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+    .action-card h3 {
+        margin: 0 0 0.5rem 0;
+        color: var(--gray-900);
+        font-size: 1.25rem;
+    }
+    .action-card p {
+        margin: 0;
+        color: var(--gray-600);
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+    .stat-card {
+        background: white;
+        padding: 2.5rem 2rem;
+        border-radius: var(--radius-2xl);
+        box-shadow: var(--shadow-lg);
+        text-align: center;
+        border: 1px solid var(--border-light);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+    }
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        background: var(--gradient-primary);
+        transform: scaleX(0);
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .stat-card:hover::before {
+        transform: scaleX(1);
+    }
+    .stat-card::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(102, 126, 234, 0.08) 0%, transparent 70%);
+        opacity: 0;
+        transition: opacity 0.4s ease;
+    }
+    .stat-card:hover::after {
+        opacity: 1;
+    }
+    .stat-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: var(--shadow-2xl), 0 0 0 1px rgba(102, 126, 234, 0.1);
+    }
+    .stat-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1));
+        position: relative;
+        z-index: 1;
+        animation: bounce 2s ease-in-out infinite;
+    }
+    @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+    }
+    .stat-number {
+        font-size: 3.5rem;
+        font-weight: 800;
+        font-family: 'Poppins', sans-serif;
+        background: var(--gradient-primary);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 0;
+        position: relative;
+        z-index: 1;
+        letter-spacing: -0.02em;
+    }
+    .stat-label {
+        color: var(--text-secondary);
+        font-size: 0.9375rem;
+        margin-top: 1rem;
+        font-weight: 600;
+        position: relative;
+        z-index: 1;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="loadingMessage" style="text-align: center; padding: 3rem;">
+    <div style="font-size: 2rem; margin-bottom: 1rem;">⏳</div>
+    <p>Loading dashboard...</p>
+</div>
+
+<div id="dashboardContent" style="display: none;">
+    <div class="dashboard-header">
+        <h1>Welcome, <span id="userEmail"></span>!</h1>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
+            <div>
+                <span id="userRole" class="badge" style="font-size: 1rem; padding: 0.5rem 1rem;"></span>
+            </div>
+            <button onclick="logout()" class="btn btn-danger">Logout</button>
+        </div>
+    </div>
+
+    <!-- Statistics Section -->
+    <div id="statsSection" class="stats-grid" style="display: none;">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-number" id="statUsers" data-target="0">0</div>
+            <div class="stat-label">Total Users</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📁</div>
+            <div class="stat-number" id="statProjects" data-target="0">0</div>
+            <div class="stat-label">Projects</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📦</div>
+            <div class="stat-number" id="statProducts" data-target="0">0</div>
+            <div class="stat-label">Products</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🖥️</div>
+            <div class="stat-number" id="statComponents" data-target="0">0</div>
+            <div class="stat-label">Affected Hosts</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📄</div>
+            <div class="stat-number" id="statEvidence" data-target="0">0</div>
+            <div class="stat-label">Evidence Items</div>
+        </div>
+    </div>
+
+    <!-- Admin Section -->
+    <div id="adminSection" style="display: none;">
+        <h2 style="margin-bottom: 1rem; color: #2c3e50;">Admin Tools</h2>
+        <div class="action-grid">
+            <a href="/users" class="action-card">
+                <div class="action-card-icon">👥</div>
+                <h3>Manage Users</h3>
+                <p>Approve users, assign roles, manage access</p>
+            </a>
+            <a href="/hierarchy" class="action-card">
+                <div class="action-card-icon">📁</div>
+                <h3>Project List</h3>
+                <p>View and manage complete project hierarchy</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- Engineer Section -->
+    <div id="engineerSection" style="display: none;">
+        <h2 style="margin-bottom: 1rem; color: #2c3e50;">Engineer Tools</h2>
+        <div class="action-grid">
+            <a href="/hierarchy" class="action-card">
+                <div class="action-card-icon">📁</div>
+                <h3>Project List</h3>
+                <p>Create and manage your projects</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- Auditor Section -->
+    <div id="auditorSection" style="display: none;">
+        <h2 style="margin-bottom: 1rem; color: #2c3e50;">Auditor Tools</h2>
+        <div class="action-grid">
+            <a href="/hierarchy" class="action-card">
+                <div class="action-card-icon">📁</div>
+                <h3>Project List</h3>
+                <p>Review all projects and evidence</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- Guest Section -->
+    <div id="guestSection" style="display: none;">
+        <div class="card" style="text-align: center; padding: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">⏳</div>
+            <h2 style="margin-bottom: 1rem; color: #f39c12;">Access Pending</h2>
+            <p style="font-size: 1.1rem; color: #666;">Your account is pending approval from an administrator.</p>
+            <p style="margin-top: 1rem; color: #999;">You will be able to access the system once approved. Please contact your administrator for access.</p>
+        </div>
+    </div>
+</div>
+
+<div id="errorMessage" class="alert alert-error" style="display: none; margin: 2rem auto; max-width: 600px;"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Animated Counter Function
+    function animateCounter(element, target) {
+        const duration = 1500; // 1.5 seconds
+        const start = 0;
+        const increment = target / (duration / 16); // 60fps
+        let current = start;
+
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                element.textContent = target;
+                clearInterval(timer);
+            } else {
+                element.textContent = Math.floor(current);
+            }
+        }, 16);
+    }
+
+    // Update stat with animation
+    function updateStat(elementId, value) {
+        const element = document.getElementById(elementId);
+        if (element) {
+            element.setAttribute('data-target', value);
+            animateCounter(element, value);
+        }
+    }
+
+    // Token refresh utility
+    async function refreshAccessToken() {
+        try {
+            const response = await fetch('/api/auth/refresh', {
+                method: 'POST',
+                credentials: 'include'
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem('access_token', data.access_token);
+                return data.access_token;
+            }
+            return null;
+        } catch (error) {
+            console.error('Token refresh failed:', error);
+            return null;
+        }
+    }
+
+    // Enhanced fetch with automatic token refresh
+    async function fetchWithAuth(url, options = {}) {
+        const token = localStorage.getItem('access_token');
+
+        if (!token) {
+            throw new Error('No access token');
+        }
+
+        options.headers = {
+            ...options.headers,
+            'Authorization': `Bearer ${token}`
+        };
+
+        let response = await fetch(url, options);
+
+        // If unauthorized, try to refresh token
+        if (response.status === 401) {
+            const newToken = await refreshAccessToken();
+            if (newToken) {
+                // Retry with new token
+                options.headers['Authorization'] = `Bearer ${newToken}`;
+                response = await fetch(url, options);
+            } else {
+                throw new Error('Token refresh failed');
+            }
+        }
+
+        return response;
+    }
+
+    async function loadDashboard() {
+        const token = localStorage.getItem('access_token');
+
+        if (!token) {
+            // No token, redirect to login
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            const response = await fetchWithAuth('/api/auth/me', {
+                method: 'GET'
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch user data');
+            }
+
+            const user = await response.json();
+
+            // Hide loading, show content
+            document.getElementById('loadingMessage').style.display = 'none';
+            document.getElementById('dashboardContent').style.display = 'block';
+
+            // Update user info
+            document.getElementById('userEmail').textContent = user.email;
+
+            const roleSpan = document.getElementById('userRole');
+            const roleNames = {1: 'Admin', 2: 'Engineer', 3: 'Auditor', 4: 'Guest'};
+            const roleClasses = {1: 'badge-admin', 2: 'badge-engineer', 3: 'badge-auditor', 4: 'badge-guest'};
+
+            roleSpan.textContent = roleNames[user.role] || 'Unknown';
+            roleSpan.className = 'badge ' + (roleClasses[user.role] || 'badge-guest');
+
+            // Show appropriate sections based on role
+            if (user.role === 1) {
+                document.getElementById('adminSection').style.display = 'block';
+                loadAdminStats();
+            } else if (user.role === 2) {
+                document.getElementById('engineerSection').style.display = 'block';
+                loadStats();
+            } else if (user.role === 3) {
+                document.getElementById('auditorSection').style.display = 'block';
+                loadStats();
+            } else if (user.role === 4) {
+                document.getElementById('guestSection').style.display = 'block';
+            }
+
+        } catch (error) {
+            // Show error
+            document.getElementById('loadingMessage').style.display = 'none';
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = 'Failed to load dashboard. Please login again.';
+            errorDiv.style.display = 'block';
+
+            // Redirect to login after 2 seconds
+            setTimeout(() => {
+                localStorage.removeItem('access_token');
+                window.location.href = '/login';
+            }, 2000);
+        }
+    }
+
+    async function loadAdminStats() {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            // Load all stats for admin
+            const [usersRes, projectsRes, productsRes, componentsRes, evidenceRes] = await Promise.all([
+                fetchWithAuth('/api/users/'),
+                fetchWithAuth('/api/projects/'),
+                fetchWithAuth('/api/products/'),
+                fetchWithAuth('/api/components/'),
+                fetchWithAuth('/api/evidence/')
+            ]);
+
+            if (usersRes.ok && projectsRes.ok && productsRes.ok && componentsRes.ok && evidenceRes.ok) {
+                const users = await usersRes.json();
+                const projects = await projectsRes.json();
+                const products = await productsRes.json();
+                const components = await componentsRes.json();
+                const evidence = await evidenceRes.json();
+
+                document.getElementById('statsSection').style.display = 'grid';
+
+                // Animate counters with slight delays for staggered effect
+                setTimeout(() => updateStat('statUsers', users.length), 100);
+                setTimeout(() => updateStat('statProjects', projects.length), 200);
+                setTimeout(() => updateStat('statProducts', products.length), 300);
+                setTimeout(() => updateStat('statComponents', components.length), 400);
+                setTimeout(() => updateStat('statEvidence', evidence.length), 500);
+            }
+        } catch (error) {
+            console.error('Failed to load stats:', error);
+        }
+    }
+
+    async function loadStats() {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            // Load limited stats for non-admin
+            const [projectsRes, productsRes, componentsRes, evidenceRes] = await Promise.all([
+                fetchWithAuth('/api/projects/'),
+                fetchWithAuth('/api/products/'),
+                fetchWithAuth('/api/components/'),
+                fetchWithAuth('/api/evidence/')
+            ]);
+
+            if (projectsRes.ok && productsRes.ok && componentsRes.ok && evidenceRes.ok) {
+                const projects = await projectsRes.json();
+                const products = await productsRes.json();
+                const components = await componentsRes.json();
+                const evidence = await evidenceRes.json();
+
+                // Hide users stat for non-admin
+                document.getElementById('statsSection').style.display = 'grid';
+                document.getElementById('statsSection').children[0].style.display = 'none';
+
+                // Animate counters with slight delays for staggered effect
+                setTimeout(() => updateStat('statProjects', projects.length), 100);
+                setTimeout(() => updateStat('statProducts', products.length), 200);
+                setTimeout(() => updateStat('statComponents', components.length), 300);
+                setTimeout(() => updateStat('statEvidence', evidence.length), 400);
+            }
+        } catch (error) {
+            console.error('Failed to load stats:', error);
+        }
+    }
+
+    async function logout() {
+        try {
+            // Call backend logout to clear refresh token cookie
+            await fetch('/api/auth/logout', {
+                method: 'POST',
+                credentials: 'include'
+            });
+        } catch (error) {
+            console.error('Logout error:', error);
+        } finally {
+            // Always clear local storage and redirect
+            localStorage.removeItem('access_token');
+            window.location.href = '/login';
+        }
+    }
+
+    // Load dashboard on page load
+    loadDashboard();
+</script>
+{% endblock %}
