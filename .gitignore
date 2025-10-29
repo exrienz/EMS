@@ -67,3 +67,21 @@ dmypy.json
 
 # Docker
 .dockerignore
+
+# Test files
+test_*.py
+test_*.sh
+test_*.html
+test_*.txt
+
+# Temporary scripts
+*.sh
+!docker-entrypoint.sh
+
+# Development notes
+*_NOTES.md
+*_SUMMARY.md
+*_COMPLETE.md
+*_PLAN.md
+*_PROGRESS.md
+blueprint.txt
